@@ -24,6 +24,8 @@ YTDLP = os.environ.get("VO_YTDLP", str(HOME / "anchor-studio/repos/social_verifi
 FFMPEG = os.environ.get("VO_FFMPEG", str(HOME / "anchor-studio/repos/ffmpeg-shared/current/bin/ffmpeg"))
 VLM = [u for u in os.environ.get("VO_VLM", "http://100.72.225.89:11620/v1,http://100.95.0.11:11610/v1").split(",") if u]
 SIGLIP = "google/siglip2-so400m-patch14-384"
+FETCH = 8                   # videos downloaded and split at once: direct downloads are 4-13 s each (2026-11-28); 4 left
+                            # the link idle, 8 keeps 32 cores and the line busy
 MAX_VIDEO_S = 2400          # longer videos are live streams / documentaries: skipped. A 31-min TV news report can be the
                             # best footage of the event (TVP World, Poland missile, 2026-11-22), so 40 min, not 20
 MIN_SHOT_S = 1.5
@@ -461,33 +463,33 @@ def run_story(s, out, timing, preview):
     # 1 gate: every shot of every video, middle frame, picture hash; repeats (re-uploads, same frame) dropped
     t0 = time.time(); shots = []
 
-    def fetch(v):                                            # download + shot split, 4 videos at a time
+    def fetch(v):                                            # download + shot split + each shot's 3 frames, FETCH at a time
         if (v.get("dur") or 0) > MAX_VIDEO_S or fake(v.get("verdict") or ""):
             return v, None, []                               # too long, or the search found it AI-made / re-enacted
         try:
             p = download(v["id"])
-            return v, p, shots_of(p)
+            out = []
+            for sh in shots_of(p):
+                a, b = sh["start"], sh["end"]
+                fr = frames_at(p, [a + (b - a) * q for q in (0.25, 0.5, 0.75)])
+                h = None if any(f is None for f in fr) else phash(fr[1])
+                if h is not None:
+                    out.append((a, b, fr, h))
+            return v, p, out
         except Exception as e:
             print("download failed, skipped", v["id"], e, flush=True)
             return v, None, []
 
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(4) as ex:
-        fetched = list(ex.map(fetch, s["videos"]))
+    with ThreadPoolExecutor(FETCH) as ex:
+        fetched = list(ex.map(fetch, s["videos"]))           # in the search's order, so the shots below are the same
     timing["download_s"] = timing.get("download_s", 0.0) + time.time() - t0
     for v, p, vshots in fetched:
         if p is None:
             continue
         up = (info(v["id"]).get("upload_date") or "")
         up = dt.date(int(up[:4]), int(up[4:6]), int(up[6:8])) if len(up) == 8 else None
-        for sh in vshots:
-            a, b = sh["start"], sh["end"]
-            fr = frames_at(p, [a + (b - a) * q for q in (0.25, 0.5, 0.75)])
-            if any(f is None for f in fr):
-                continue
-            h = phash(fr[1])
-            if h is None:
-                continue
+        for a, b, fr, h in vshots:
             dup = next((x for x in shots if same_pic(x["hash"], h)), None)
             if dup:                                             # the same picture: keep the longer copy
                 if b - a > dup["len"]:

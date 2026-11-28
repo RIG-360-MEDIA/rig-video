@@ -136,7 +136,7 @@ admin (sudo) rights.**
 | t7 | `rigvideo-api.service` | 8770 | yes | The API (FastAPI/uvicorn) that also serves the built website, plus the **job loop** (section 4). |
 | t7 | `rigvideo-tunnel.service` | — | yes | Cloudflare Tunnel connector: the public link https://rigtvnews.rig360media.com (section 7). Another team's own tunnel on t7 is separate; leave it alone. |
 | t7 | `vo-vision.service` | 11620 | yes | llama.cpp serving **Qwen3-VL 8B Q8**, the clip checker's eyes. Sleeps after 10 idle minutes and wakes on the next call. |
-| t7 | `warp-proxy.service` | 127.0.0.1:18091 | yes | SOCKS5 proxy out through **Cloudflare WARP**. YouTube blocks the office IP, so every YouTube download goes through this. |
+| t7 | `warp-proxy.service` | 127.0.0.1:18091 | yes | SOCKS5 proxy out through **Cloudflare WARP**. The backup for YouTube downloads: used only when YouTube refuses the office IP. |
 | t7 | `actions-runner.service` | — | yes | GitHub Actions self-hosted runner: CI and releases (section 13). |
 | t7 | footage backend (`uvicorn app.main`) | 127.0.0.1:8787 | **on demand** | Footage search. The worker starts it when needed (`studio-app/pipeline/tools/footage/start_backend.sh`). |
 | t7 | ComfyUI v0.38 | local | **on demand** | Anchor video generation. Started and stopped per render by `run_multi.py`. |
@@ -246,7 +246,7 @@ The job loop is a thread inside the API that wakes every 4 seconds. Each time it
   - each line asks for up to 10 videos (`limit:10`).
   - If a beat finds fewer than 2 videos, its rare names are re-spelled the way found titles spell them (articles misspell), and it searches again.
 - **Anchor formats:** one footage project per VO part. Each found video is downloaded whole (≤720p, ≤20 min, no live streams). Its moments are cut into clips only when an editor places them (the `cut` job; `clean_shots.py` splits shots and rejects presenters, graphics, maps and vertical video). The story's **picture pool** is searched once (`orchestrator/assets.story_pictures`: captioned news photos naming the story) and shared out per part.
-- **YouTube blocking:** the office IP is blocked by YouTube ("Sign in to confirm you're not a bot"). Every download goes through `footage/ytdlp_node.sh`, which uses the WARP proxy when it answers and Node 22 for YouTube's JavaScript checks. If YouTube still refuses, the job stops with a clear message and writes `rigvideo-data/youtube_blocked`.
+- **YouTube blocking:** the office IP is blocked by YouTube ("Sign in to confirm you're not a bot"). Every download goes through `footage/ytdlp_node.sh`: direct first, and through the WARP proxy only when YouTube refuses and the tunnel answers; Node 22 for YouTube's JavaScript checks. If YouTube still refuses, the job stops with a clear message and writes `rigvideo-data/youtube_blocked`.
 
 ### Step 4: clip check (`worker.step_check` → `studio-app/pipeline/tools/footage/vo/vo_pick.py`)
 - **When:** after the voices exist (their exact length and word timings decide the cuts).
@@ -469,7 +469,7 @@ rig-video/
 │                                                                  sound916, gfx916
 ├── footage/                        -> t7 ~/anchor-studio/repos/social_verifier
 │   ├── backend/        footage search backend (vendored, see footage/UPSTREAM.md)
-│   └── ytdlp_node.sh   the yt-dlp wrapper EVERY YouTube download uses (Node 22 + WARP)
+│   └── ytdlp_node.sh   the yt-dlp wrapper EVERY YouTube download uses (Node 22; direct, WARP if refused)
 ├── hosts/
 │   ├── t7/  systemd units (rigvideo-api, rigvideo-tunnel, vo-vision, warp-proxy, actions-runner), vo_vision_serve.sh,
 │   │        requirements/*.txt (exact package lists of the 4 Python environments)
