@@ -126,8 +126,10 @@ The worker converts it into the site's `StoryEdit` with `edit_from` (`server/wor
 1. **Skip** a video longer than 2400 s, or one whose search verdict says it *is* AI-made, animated or re-enacted
    (`fake`, `vo_pick.py:194-203`). The rule ignores negated ("not AI-generated") and hedged ("likely", "may",
    "or" …) mentions within 60 characters before the word.
-2. **Download** at most 480p, H.264 preferred, with the info JSON, through `ytdlp_node.sh`, 4 videos at a time,
-   900 s timeout each (`download`, `vo_pick.py:52-60`; pool `vo_pick.py:474-476`). A failed download is skipped.
+2. **Download** at most 480p, H.264 preferred, with the info JSON, through `ytdlp_node.sh`, 8 videos at a time
+   (`FETCH`), 900 s timeout each (`download`, `fetch` in `run_story`). Each video's thread also splits it into shots and
+   grabs every shot's 3 frames, so the CPU work runs in parallel too; the shots keep the search's order. A failed
+   download is skipped.
 3. **Split into shots** (`shots_of`, `vo_pick.py:70-92`): every frame at ~6 fps, HSV 32×32 histogram of a
    160×90 copy; a cut where histogram correlation with the previous sample is below 0.55. A shot needs at least 2
    samples and 1.5 s. Cached as `<cache>/<id>.shots.json`.
@@ -758,8 +760,8 @@ The worker's resume (`add`, `server/worker.py:1194-1205`) queues `error` keyword
 
 | Piece | Where | What |
 |---|---|---|
-| `ytdlp_node.sh` | `footage/ytdlp_node.sh` → t7 `~/anchor-studio/repos/social_verifier/ytdlp_node.sh` | The yt-dlp wrapper for every RIG-Video and backend download. If `curl -x socks5h://127.0.0.1:18091 https://www.youtube.com/generate_204` returns 204 within 4 s, it adds `--proxy socks5h://127.0.0.1:18091`; otherwise it goes direct. It always passes `--js-runtimes node:~/.nvm/versions/node/v22.23.5/bin/node` and runs the venv's yt-dlp. |
-| WARP proxy | `warp-proxy.service` (D.1) | Userspace wireproxy SOCKS5 on 127.0.0.1:18091 through Cloudflare WARP. The office IP gets `LOGIN_REQUIRED` from YouTube. |
+| `ytdlp_node.sh` | `footage/ytdlp_node.sh` → t7 `~/anchor-studio/repos/social_verifier/ytdlp_node.sh` | The yt-dlp wrapper for every RIG-Video and backend download. **Direct first.** Only when YouTube refuses (sign in / not a bot / LOGIN_REQUIRED / HTTP 429) and `curl -x socks5h://127.0.0.1:18091 https://www.youtube.com/generate_204` returns 204 within 4 s does it run once more with `--proxy`. A dropping tunnel stalled every download ~175 s (2026-11-28). It always passes `--js-runtimes node:~/.nvm/versions/node/v22.23.5/bin/node` and runs the venv's yt-dlp. Tests: `tests/test_ytdlp_wrapper.py`. |
+| WARP proxy | `warp-proxy.service` (D.1) | Userspace wireproxy SOCKS5 on 127.0.0.1:18091 through Cloudflare WARP. The backup exit for when YouTube refuses the office IP (`LOGIN_REQUIRED` 2026-11-25; gone again by 2026-11-28). |
 | Data API | `YOUTUBE_API_KEY` in `footage.env` | Searches (the API is not blocked; 100 quota units per search) |
 | PO-token server | bgutil on `127.0.0.1:4416`, Node 20 | Started by `start_backend.sh` |
 | Captions / Invidious / whisper | C.6 step 5 | |
