@@ -183,14 +183,24 @@ def render_hold(t=None):
     return until if (t or now()) < until else None
 
 
-def in_render_window(t=None):
-    """Renders (anchor and VO final) start only inside RIGVIDEO_RENDER_WINDOW (IST, default 00:00-07:00), and not
-    while a render hold is on."""
-    if render_hold(t):
-        return False
+def in_window(t=None):
+    """The night window, RIGVIDEO_RENDER_WINDOW (IST, default 00:00-07:00). Every GPU step (script, voice, footage
+    search, clip check, final video, render) runs only inside it: by day the GPUs are other teams' (user 2026-11-30)."""
     a, b = (dt.time.fromisoformat(x) for x in os.environ.get("RIGVIDEO_RENDER_WINDOW", "00:00-07:00").split("-"))
     t = (t or now()).time()
     return a <= t < b if a < b else t >= a or t < b
+
+
+def in_render_window(t=None):
+    """Renders (anchor and VO final) start only inside the night window, and not while a render hold is on."""
+    return not render_hold(t) and in_window(t)
+
+
+def queue_render(q, outro=True):
+    """Into the night render queue (mutates): an editor's Continue / Render, or a daily-run story by itself."""
+    q["stage"], q["_queuedAt"] = "render", stamp()
+    q["extras"] = {"outro": outro}                                 # the DNL outro after the last part (on unless switched off)
+    q["render"] = {"projectId": q["id"], "state": "queued", "queuePosition": 0, "percent": 0, "etaIso": None}
 
 
 def final_fp(p):

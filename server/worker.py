@@ -1311,6 +1311,7 @@ def step_check(p, only=()):
         edit = edit_from(store.read(pid), res, tuple(only))
         store.update(pid, lambda q: q.update(edit=edit))
         decide_type(store.read(pid))
+    queue_daily(pid, anchor)
     log(f"check: {sum(len(b['cuts']) for b in edit['beats'])} cuts over {n} beats; notes "
         f"{[(b['sectionId'], b['notes']) for b in edit['beats'] if b['notes']]}")
 
@@ -1354,6 +1355,26 @@ def decide_type(p):
     else:
         start_job(p["id"], "voice")
         start_job(p["id"], "search")
+
+
+def queue_daily(pid, anchor):
+    """Daily run, no editor stop (user 2026-11-30): once its type is decided and the check for that type is done (anchor:
+    its VO parts' shots), with every voice ready, the story goes into the night render queue by itself, once. A Remake
+    later sends it back to the editors like any story; a story with a failed voice or check waits for them."""
+    done = []
+
+    def f(q):
+        secs = q["versions"].get(q["format"]) or []
+        if not q.get("_daily") or q.get("_autoQueued") or q.get("render") or not (q.get("formatWhy") or {}).get("decided") \
+                or (q["format"] == "anchor_vo") != anchor or not secs or any((s.get("voice") or {}).get("state") != "ready" for s in secs) \
+                or not anchor and (q.get("edit") or {}).get("state") != "ready":
+            return
+        store.queue_render(q)
+        q["_autoQueued"] = True
+        done.append(1)
+    store.update(pid, f)
+    if done:
+        log("daily: checked; queued for the night render")
 
 
 def final_state(pid, **kw):
@@ -1755,16 +1776,36 @@ def step_render(p):
 
 # ------------------------------------------------------------------ main
 
+NIGHT = ("selection", "write", "voice", "search", "keyword", "check", "final")   # GPU steps (renders: the API's queue)
+
+
+def wait_for_night(kind):
+    """Nothing runs on the GPUs by day (user 2026-11-30): t3's script and voice models, t8's vision model and t7's
+    search, check and final video are other teams' outside the night window. A step asked for by day (an editor's, or
+    the next step of a chain) waits here, its job saying so, and starts at 00:00; one started inside the window
+    finishes even if it runs past 07:00. A restart meanwhile: the API's resume() starts it again and it waits again.
+    ponytail: one sleeping process per waiting job; a real job queue if that ever gets heavy."""
+    told = False
+    while not store.in_window():
+        if PID and not told:
+            store.job(PID, kind, note="Waiting for the night run (00:00-07:00 IST)")
+            told = True
+        time.sleep(60)
+
+
 def main():
     global PID
     step = sys.argv[1]
     if step == "selection":
+        wait_for_night(step)
         return step_selection()
     PID = sys.argv[2]
     if step == "cut":                                               # quiet helper job: the clips show up when cut
         return step_cut(store.read(PID))
     kind = "search" if step == "keyword" else step
     try:
+        if step in NIGHT:
+            wait_for_night(kind)
         p = store.read(PID)
         if step == "keyword":
             step_keyword(p, sys.argv[3], sys.argv[4])

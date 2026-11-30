@@ -127,8 +127,9 @@ An endless loop; each pass is wrapped in `try/except` that prints `monitor: <err
 4. **Selection.** If env `RIGVIDEO_NO_SELECTION` is not `1`, and `selection/<today IST>.json` does not exist, and no
    selection process has been started or the last one has exited and was started more than 1800 s ago: start
    `worker.py selection`. So it retries at most every 30 minutes until the file exists.
-5. **Daily run.** If env `RIGVIDEO_DAILY_AUTO == "1"` and the IST time `HH:MM` is `>=` `RIGVIDEO_DAILY_AT` (default
-   `08:00`, compared as strings): `daily_start()`. It does nothing if today's marker exists or today's selection does not.
+5. **Daily run.** If env `RIGVIDEO_DAILY_AUTO == "1"`: `daily_start()`. It does nothing if today's marker exists or
+   today's selection does not (so it runs once, at 00:00 when the selection is done; only own picks for today start
+   before that).
 
 ### 1.7 `auto_post(p)` (`app.py:908`)
 
@@ -274,7 +275,7 @@ hidden by this user is removed, and the list is cut to the number of main picks,
 | POST | `/api/projects` (`:279`) | yes | `kind` (`pick`/`link`/`text`/`file`), `pickId`, `url`, `text`, `name`, `seconds` (default: prefs length), `format` (default: prefs format) | Makes a project. `pick`: text, url, place and headline from today's selection, `_pick` set. Headline otherwise: file name without extension, else the text's first line (90 chars), else the URL's last segment. `source.site`: "DNL selection" for picks, else the URL's host without `www.` | `write` | 400 length not 20–600 s; 404 pick not in selection or workspace not `dnl`; 400 link not `http(s)://`; 400 text/file under 40 words; 400 unknown source; 400 unknown format |
 | POST | `/api/projects/file` (`:382`) | yes | *form*: `file`, `seconds` (60), `format` | Reads up to 20 MB, extracts text (`file_text`), squeezes spaces, keeps 40,000 chars, then the same as `kind: "file"` | `write` | 413 over 20 MB; 400 unreadable or wrong type; plus the `/api/projects` errors |
 | POST | `/api/daily/start` (`:352`) | yes | `pickIds` | `daily_start(pickIds)` by hand | `write` per story | 400 "Give the pick ids (DNL workspace)." if no ids or workspace not `dnl` |
-| POST | `/api/picks` | yes | `kind` (`link`/`text`), `url` or `text` | Adds an own pick to today's picks (DNL desk). Before the daily run it waits; after 08:00 it starts at once (`start_pick`: VO only, 60 s, auto-approved). Returns `{pick, started}` | `write` if started | 400 not DNL / too short / not a link; 409 same link twice |
+| POST | `/api/picks` | yes | `kind` (`link`/`text`), `url` or `text` | Adds an own pick (DNL desk). It waits for the next daily run (00:00; added by day after tonight's run: tomorrow's); added at night after the run started it starts at once (`start_pick`: VO only, 60 s, auto-approved). Returns `{pick, started}` | `write` if started | 400 not DNL / too short / not a link; 409 same link twice |
 | POST | `/api/picks/file` | yes | multipart `file` (pdf/docx/txt/md) | The same from a file | `write` if started | 400, 413 over 20 MB |
 | DELETE | `/api/picks/{pick}` | yes | | Removes an own pick for everyone | | 404 not found / other workspace; 409 already a story |
 | POST | `/api/library/{item}/duplicate` (`:981`) | yes | — | `item` = `lib-<pid>`. Copies the public fields except `id, render, videoId, createdAt, updatedAt, edit`; parts keep only `id, kind, text, picture, search, cls` (no voices); headline + " (copy)", `stage "script"`, empty `visuals`; keeps `_search`, `_vo`, `_place` | none | 404 |

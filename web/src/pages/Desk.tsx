@@ -184,13 +184,13 @@ function AddPick({ open, onClose }: { open: boolean; onClose: () => void }) {
     setBusy(false);
     if (r === null) return;
     setText(""); setFile(null); onClose();
-    if (r) { toast("Added. It is in the daily pipeline now: script, voice and footage, then it waits for you on Visuals.", "ok"); nav(`/story/${r}/script`); }
-    else toast("Added to today's picks. It starts with the daily run.", "ok");
+    if (r) { toast("Added. It is in tonight's run now: script, voice, footage and render.", "ok"); nav(`/story/${r}/script`); }
+    else toast("Added to the picks. It starts with the daily run at 00:00 IST.", "ok");
   }
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()} title="Add your own pick">
       <div className="space-y-4 p-5 text-[14px]">
-        <p className="text-g8">It runs through the daily pipeline like DNL's picks: a 1-minute 9:16 video, script and voice made for you, footage found and checked. Added before 08:00 it starts with the daily run; after 08:00 it starts now. You check the footage, and it renders overnight.</p>
+        <p className="text-g8">It runs through the daily pipeline like DNL's picks: a 1-minute 9:16 video, script and voice made for you, footage found and checked, then rendered, all at night (00:00–07:00 IST). It waits here until the next run; you can still remove it or use it yourself. Once rendered, it waits for you to post it.</p>
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-medium text-g9">Link or article text</span>
           <textarea value={text} onChange={(e) => { setText(e.target.value); if (e.target.value) setFile(null); }} rows={5}

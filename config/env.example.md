@@ -7,7 +7,7 @@ private `secrets-backup` branch of Yash-2704/rig-platform. Only the variable NAM
 
 | File | Variables | Used by |
 |---|---|---|
-| `~/.config/rigvideo/api.env` | `RIGVIDEO_WRITER_KEY`, `RIGVIDEO_DAILY_AUTO` (1 = daily run on), `RIGVIDEO_DAILY_AT` (IST, default 08:00) | rigvideo-api.service |
+| `~/.config/rigvideo/api.env` | `RIGVIDEO_WRITER_KEY`, `RIGVIDEO_DAILY_AUTO` (1 = daily run on; it starts at 00:00 IST when the day's selection exists) | rigvideo-api.service |
 | `~/.config/anchor-studio/db.env` | `ANALYTICS_DB_URL` (RIG Hetzner DB, read-only user, for the daily DNL picks) | daily selection |
 | `~/.config/anchor-studio/footage.env` | `GROQ_API_KEY`, `GROQ_API_KEY_2..7`, `OPENAI_API_KEY` (unused by RIG-Video), `YOUTUBE_API_KEY`, `GOOGLE_CSE_API_KEY`, `GOOGLE_CSE_CX` | footage search backend |
 | `~/.config/anchor-studio/llm.env` | `GROQ_API_KEY` (comma list), `RIG_GATEWAY_KEY` | LLM fallback pool |

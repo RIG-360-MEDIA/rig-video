@@ -162,17 +162,18 @@ admin (sudo) rights.**
 | IST | What happens | Where | Who |
 |---|---|---|---|
 | 00:00 (retried every 30 min until it works) | **Selection.** The day's 10 hard-news stories and 10 reserves are chosen from the RIG news DB. Result: `rigvideo-data/selection/<date>.json`. | t7 + t3 (LLM) | machine |
-| 00:00–07:00 | **Render window.** The render queue runs one story at a time (sections 5 and 6). | t7 | machine |
+| 00:00 | **Daily run** starts once the selection is done. Each of the 10 picks (and the desk's own picks) becomes a 1-minute VO-only story that writes, voices, searches, checks and queues its own render (section 4). No editor stop. | t7, t3, t8 | machine |
+| 00:00–07:00 | **Night window.** Every GPU step runs only now: script and voice (t3), footage search and vision (t7, t8), clip check, final video and renders (t7). The render queue runs one story at a time (sections 5 and 6). A step asked for by day waits for 00:00; one started before 07:00 finishes. Whatever is not done by 07:00 carries on the next night. | t3, t7, t8 | machine |
 | after each render | **Upload** to YouTube as *unlisted*, into the *Awaiting approval* playlist. | t7 → YouTube | machine |
 | ~07:00 | t7 restarts every day (its owner's setting). Everything starts again by itself (section 12). | t7 | — |
 | 07:30 | `doctor` health check (section 13). | t7 | machine |
-| **08:00** | **Daily run** starts. Each of the 10 picks becomes a 1-minute VO-only story that writes, voices, searches and checks itself (section 4). | t7, t3, t8 | machine |
-| through the day | **Editors** open each story's footage page, fix anything wrong, press **Continue** (queues the render). | site | editors |
+| through the day | **Editors** review the finished videos (Remake sends one back to Review). Nothing runs on the GPUs by day: an editor's own changes (new story, approve, re-voice, search again, AI rewrite) wait for the night. | site | editors |
 | any time after its render | Editors press **Post** (or **Post all** on the Desk). The video goes public and into DNL's *Video Bulletin* playlist. | site → YouTube | editors |
 | render + 60 min | An **anchor-only** video goes public by itself if nobody posted it sooner. | t7 | machine |
 | 23:30 | `doctor` health check before the render window. | t7 | machine |
 
-Editors can also make a story by hand at any time (Desk → *New video*: paste a link or text, or upload a file).
+Editors can also make a story by hand at any time (Desk → *New video*: paste a link or text, or upload a file). Its steps
+wait for the night window like everything else; an editor's own story still stops for **Approve script** and **Continue**.
 
 ---
 
@@ -185,7 +186,7 @@ seconds and shows each job's progress line.
 
 ```mermaid
 flowchart TD
-  S[Selection<br/>select_stories.py] --> D[Daily run 08:00<br/>app.daily_start]
+  S[Selection<br/>select_stories.py] --> D[Daily run 00:00<br/>app.daily_start]
   N[Editor: New video] --> P
   D --> P[project.json created<br/>format vo_only]
   P --> WRT[1. write<br/>Gemma on t3]
@@ -210,7 +211,7 @@ The job loop is a thread inside the API that wakes every 4 seconds. Each time it
 - **reaps jobs:** finds jobs whose process has gone. A job cut off by a restart starts again by itself (section 12).
 - **runs the render queue:** inside the render window, if no render is running, it starts the oldest queued one.
 - **runs the selection:** if today's selection file does not exist, it runs `worker.py selection`, at most once every 30 minutes.
-- **starts the daily run:** after `RIGVIDEO_DAILY_AT` (08:00), once a day (a marker file `rigvideo-data/daily/<date>.json`).
+- **starts the daily run:** once a day, as soon as the day's selection exists (00:00; a marker file `rigvideo-data/daily/<date>.json`).
 - **posts automatically:** uploads finished videos and publishes anchor-only ones (step 9).
 
 ### Step 0: selection (`worker.py selection` → `studio-app/pipeline/orchestrator/select_stories.py`)
@@ -220,8 +221,9 @@ The job loop is a thread inside the API that wakes every 4 seconds. Each time it
 - Output: `selection/<date>.json`, the Desk's "Today's picks".
 
 ### Step 0b: the daily run (`app.daily_start`)
-- For each of the 10 main picks (not the reserves), it creates a project: format `vo_only`, 60 s, source = the DNL article text, owner = the first admin of the `dnl` workspace, and flag `_autoApprove`.
-- It then starts **write**.
+- For each of the 10 main picks (not the reserves) and the desk's own picks for that day, it creates a project: format `vo_only`, 60 s, source = the article text, owner = the first admin of the `dnl` workspace (an own pick: the editor who added it), flags `_autoApprove` and `_daily`.
+- It then starts **write**. Every GPU step waits for the night window (`worker.wait_for_night`, 00:00–07:00 IST): `selection`, `write`, `voice`, `search`, `keyword`, `check`, `final`. By day the job shows "Waiting for the night run".
+- **No editor stop** (2026-11-30): after the clip check decides the type (VO only, or an anchor), `worker.queue_daily` puts the story in the render queue by itself, once, if every voice is ready (and, VO only, the edit). A story with a failed voice or check waits for an editor. Posting stays the editor's.
 
 ### Step 1: write (`worker.step_write` → `server/writer.py`)
 - **Model:** Gemma 4 26B on t3, through `store.gpu("writer")`, which runs `~/rigvideo/llm/gpu.sh writer` on t3 to load it. Requests to t3 queue on a lock. A busy t3 is retried for daily stories (10 × 3 min); an editor's own story fails fast with "busy, try later".
@@ -533,7 +535,7 @@ and variable by name. In short (t7):
 
 | File | Holds |
 |---|---|
-| `~/.config/rigvideo/api.env` | `RIGVIDEO_WRITER_KEY` (shared with t3's `~/rigvideo/llm/api.key`), `RIGVIDEO_DAILY_AUTO=1`, `RIGVIDEO_DAILY_AT=08:00` |
+| `~/.config/rigvideo/api.env` | `RIGVIDEO_WRITER_KEY` (shared with t3's `~/rigvideo/llm/api.key`), `RIGVIDEO_DAILY_AUTO=1` |
 | `~/.config/anchor-studio/db.env` | `ANALYTICS_DB_URL` (RIG DB, read-only user) |
 | `~/.config/anchor-studio/youtube.env` | DNL channel OAuth (`YT_CLIENT_ID/SECRET/REFRESH_TOKEN`) + playlist ids. Made once with `orchestrator/youtube_auth.py`. |
 | `~/.config/anchor-studio/footage.env` | Footage backend: Groq keys, YouTube Data API key, Google CSE |
@@ -548,8 +550,8 @@ and variable by name. In short (t7):
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `RIGVIDEO_RENDER_WINDOW` | `00:00-07:00` | Renders run only in this window |
-| `RIGVIDEO_DAILY_AUTO` / `RIGVIDEO_DAILY_AT` | `1` / `08:00` | Daily run on, and its start time |
+| `RIGVIDEO_RENDER_WINDOW` | `00:00-07:00` | The night window: every GPU step (script, voice, search, check, final, render) runs only in it |
+| `RIGVIDEO_DAILY_AUTO` | `1` | Daily run on (it starts when the day's selection exists, at 00:00) |
 | `RIGVIDEO_AUTO_PUBLISH_MIN` | `60` | Anchor-only goes public this long after its render |
 | `RIGVIDEO_AUTO_RESUME` | `2` | Times a job cut off by a restart starts again by itself |
 | `RIGVIDEO_PUBLISH_PRIVACY` | `public` | What Post sets |
@@ -571,7 +573,7 @@ The machines restart on their own; t7, for example, restarts daily at about 07:0
    - a cut-off **YouTube post** is *not* repeated by itself, because it could upload twice. It shows as failed with "Post again".
    - After 2 restarts, a job is left failed with "Try again" for an editor.
 4. **GPU services paused for a render** come back by themselves: they are enabled units, and a backup timer restores them.
-5. **The daily run** still starts if the machine was down at 08:00, as soon as the API is up again.
+5. **The daily run** still starts if the machine was down at 00:00, as soon as the API is up again. Jobs waiting for the night window are started again by the restart recovery and wait again.
 6. **`doctor`** runs at 07:30 and 23:30 and fails loudly if anything above is not true.
 
 `deploy.sh` enables every boot unit on each release. If someone disables one by hand, the next `doctor` run fails and
@@ -715,7 +717,7 @@ These were decided with the project owner. Change them only with the owner's agr
 | Story choice | Hard news only; 10 a day + 10 reserves; from the RIG DB (read-only) |
 | Script model | Gemma 4 26B (thinking off) on t3. Chosen in a blind test for the fewest invented facts; checked by code, not by a second model. |
 | Voice | Chatterbox with a cloned voice per anchor, 3 takes, best by word accuracy. Kept as is (2026-11-24). |
-| Daily flow | Starts VO only at 08:00; the footage check decides whether a story needs an anchor; editors approve the footage; renders run overnight. |
+| Daily flow | Starts VO only at 00:00; the footage check decides whether a story needs an anchor; the story queues its own render (no editor stop); every GPU step runs only 00:00–07:00; editors press Post. |
 | Render window | 00:00–07:00 IST only |
 | Posting | Upload unlisted into *Awaiting approval*; **Post** = public + *Video Bulletin*. Anchor-only auto-posts after 60 min. |
 | VO video sound | Voice + scene foley only on shots that make sound; **no music**; nothing from the source clips' audio |

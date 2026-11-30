@@ -177,8 +177,8 @@ def monitor():
                 monitor.sel_t = time.time()
                 monitor.sel = subprocess.Popen([TOOLS_PY, str(HERE / "worker.py"), "selection"], stdout=open(today.parent / "log.txt", "a"),
                                                stderr=subprocess.STDOUT, cwd=HERE, start_new_session=True)
-            if os.environ.get("RIGVIDEO_DAILY_AUTO") == "1" and store.now().strftime("%H:%M") >= os.environ.get("RIGVIDEO_DAILY_AT", "08:00"):
-                daily_start()                                       # once a day (a marker file per day)
+            if os.environ.get("RIGVIDEO_DAILY_AUTO") == "1":
+                daily_start()                                       # once a day, when the day's picks exist (00:00); a marker per day
         except Exception as e:                                     # keep the loop alive; the next tick retries
             print("monitor:", repr(e), flush=True)
         time.sleep(4)
@@ -346,23 +346,24 @@ def make_project(headline, source, seconds, place, fmt, ws, uid, extra):
                          "_workspace": ws, "_by": uid, **extra})
 
 
-# ------------------------------------------------------------------ daily run, phase 1 (DNL): picks -> checked footage, by 18:00
+# ------------------------------------------------------------------ daily run (DNL): picks -> script -> voice -> footage -> check -> render
 
 def daily_start(only=None):
     """Today's main picks become 1-minute stories: VO only first, the script approved by itself once written, then
     voices, footage search and clip check as usual. After the check the worker keeps it VO only or gives it an anchor
-    (store.text_share). Editors take over on the footage page. Once a day (marker daily/<date>.json) when today's
-    selection exists; `only` (pick ids, reserves too) starts just those, any time, from the newest selection (a manual run)."""
+    (store.text_share), then queues its render by itself: no editor stop (user 2026-11-30). Every one of those steps
+    waits for the night window (worker.wait_for_night). Once a day (marker daily/<date>.json) when today's selection
+    exists, i.e. from 00:00; `only` (pick ids, reserves too) starts just those, any time, from the newest selection."""
     day = store.now().strftime("%Y-%m-%d")
     mark = store.DATA / "daily" / f"{day}.json"
     if only is None and (mark.exists() or not (store.DATA / "selection" / f"{day}.json").exists()):
         made = {p.get("_pick") for p in store.all_projects("dnl")}    # the desk's own picks never wait for DNL's selection
-        return [start_pick(x, x["text"], x["by"], day) for x in own_picks("dnl") if x["id"] not in made]
+        return [start_pick(x, x["text"], x["by"], day) for x in own_picks("dnl") if x["id"] not in made and x["day"] == day]
     owner = next((x for x in store.users() if x.get("workspaceId") == "dnl" and x.get("role") == "admin"), None) or \
         next(x for x in store.users() if x.get("workspaceId") == "dnl")
     made = {p.get("_pick") for p in store.all_projects("dnl")}
     picks, bodies = selection()
-    own = own_picks("dnl")
+    own = [x for x in own_picks("dnl") if x["day"] == day]          # picks added by day wait for tomorrow's run
     bodies.update({x["id"]: x["text"] for x in own})
     started = []
     for x in picks + own:
@@ -377,7 +378,7 @@ def daily_start(only=None):
 
 def start_pick(x, text, uid, day):
     """A pick becomes a daily-run story: 1-minute VO only, its script approved by itself once written; then voices,
-    footage search and clip check; editors take over on the footage page and it renders overnight like the rest."""
+    footage search and clip check, then the night render, all by itself."""
     p = make_project(x["headline"], {"kind": "text" if x.get("own") and text else "link", "url": x["url"] or None, "name": x.get("name"),
                                      "site": source_site(x["url"], x), "text": text},
                      60, x["place"], "vo_only", "dnl", uid,
@@ -395,10 +396,12 @@ def source_site(url, pick):
 
 # ------------------------------------------------------------------ the desk's own picks (2026-11-28)
 # An editor adds a story of their own to today's picks (a link, pasted text or a file). It runs through the daily
-# pipeline like DNL's picks: added before the daily run (08:00) it waits and starts with it; added later it starts
-# at once. Stored per pick in DATA/own_picks/<id>.json; a pick is today's only (the day it was added, IST).
+# pipeline like DNL's picks: it waits on the desk and starts with the next daily run (00:00 IST); added at night after
+# tonight's run started, it starts at once. Stored per pick in DATA/own_picks/<id>.json; "day" is the date of the run
+# it joins (tomorrow's, when added by day); a pick never started by its day drops off.
 
 def own_picks(ws):
+    """Picks of this workspace for today's run or tomorrow's (started ones too: callers leave those out)."""
     d, day = store.DATA / "own_picks", store.now().strftime("%Y-%m-%d")
     out = []
     for f in sorted(d.glob("own-*.json")) if d.exists() else []:
@@ -406,7 +409,7 @@ def own_picks(ws):
             x = json.loads(f.read_text())
         except (OSError, json.JSONDecodeError):
             continue
-        if x.get("workspaceId") == ws and x.get("day") == day:
+        if x.get("workspaceId") == ws and x.get("day", "") >= day:
             out.append(x)
     return sorted(out, key=lambda x: x["at"])
 
@@ -422,15 +425,9 @@ def find_pick(pid, ws):
     return (x, x["text"]) if x else (None, "")
 
 
-def daily_done(day):
-    """The daily run has started today (its marker), or its time has passed: an own pick added now starts at once."""
-    return (store.DATA / "daily" / f"{day}.json").exists() or store.now().strftime("%H:%M") >= os.environ.get("RIGVIDEO_DAILY_AT", "08:00")
-
-
-def view_pick(x):
-    waits = not daily_done(x["day"])
+def view_pick(x, waits=True):
     return {k: x[k] for k in ("id", "headline", "deck", "type", "place", "source", "url", "publishedAt")} | \
-        {"own": True, "addedBy": x["byName"], **({"waiting": f"Starts with the daily run at {os.environ.get('RIGVIDEO_DAILY_AT', '08:00')} IST"} if waits else {})}
+        {"own": True, "addedBy": x["byName"], **({"waiting": "Starts with the daily run at 00:00 IST"} if waits else {})}
 
 
 def add_own_pick(kind, text, url, name, u):
@@ -448,6 +445,10 @@ def add_own_pick(kind, text, url, name, u):
     if any(x["url"] and x["url"] == url for x in own_picks(u["workspaceId"])):
         raise HTTPException(409, "That link is already in today's picks.")
     day = store.now().strftime("%Y-%m-%d")
+    begun = (store.DATA / "daily" / f"{day}.json").exists()        # tonight's run has started
+    now = begun and store.in_window()                               # still night: into the pipeline now
+    if begun and not now:                                           # by day: tomorrow's run
+        day = (store.now() + dt.timedelta(days=1)).strftime("%Y-%m-%d")
     headline = (re.sub(r"\.(pdf|docx?|txt|md)$", "", name, flags=re.I).replace("_", " ") if name else
                 text.split("\n")[0][:90] if text else url.rstrip("/").rsplit("/", 1)[-1].replace("-", " ")[:90]) or "Your story"
     x = {"id": "own-" + secrets.token_hex(4), "own": True, "workspaceId": u["workspaceId"], "day": day, "at": store.stamp(), "by": u["id"],
@@ -458,10 +459,8 @@ def add_own_pick(kind, text, url, name, u):
     d = store.DATA / "own_picks"
     d.mkdir(parents=True, exist_ok=True)
     store._write(d / f"{x['id']}.json", x)
-    started = None
-    if daily_done(day):                                             # after 08:00: into the pipeline now
-        started = start_pick(x, x["text"], u["id"], day)
-    return {"pick": view_pick(x), "started": started}
+    started = start_pick(x, x["text"], u["id"], day) if now else None
+    return {"pick": view_pick(x, not started), "started": started}
 
 
 @app.post("/api/picks")
@@ -735,8 +734,11 @@ Return strict JSON: {"sections": [{"id": "...", "text": "..."}]} with only the s
 
 @app.post("/api/projects/{pid}/rewrite")
 def rewrite(pid: str, body: dict = Body(...), u=Depends(user)):
-    """AI rewrite: proposals per section; the site keeps or rejects each. Runs here (short), on the script model."""
+    """AI rewrite: proposals per section; the site keeps or rejects each. Runs here (short), on the script model, so
+    only in the night window (its GPU is other teams' by day)."""
     p = mine(pid, u)
+    if not store.in_window():
+        raise HTTPException(409, "AI rewrite runs only at night (00:00-07:00 IST): by day the script model's GPU is in use by other teams. Edit the text by hand, or try tonight.")
     sys.path.insert(0, str(APPDIR / "pipeline"))
     from orchestrator import common, llm
     import writer
@@ -953,11 +955,7 @@ def render(pid: str, body: dict = Body(default={}), u=Depends(user)):
     if p["format"] == "vo_only" and (p.get("edit") or {}).get("state") != "ready":
         raise HTTPException(409, "Wait until the edit is checked.")
 
-    def f(q):
-        q["stage"], q["_queuedAt"] = "render", store.stamp()
-        q["extras"] = {"outro": body.get("outro") is not False}       # the DNL outro after the last part (on unless switched off)
-        q["render"] = {"projectId": pid, "state": "queued", "queuePosition": 0, "percent": 0, "etaIso": None}
-    store.update(pid, f)
+    store.update(pid, lambda q: store.queue_render(q, body.get("outro") is not False))
     return view(store.read(pid))
 
 

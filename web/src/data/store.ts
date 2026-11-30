@@ -615,8 +615,8 @@ export const frameCode = (roll: number, frame: number) => `R${roll.toString().pa
 function savePrefs() { void act(api("/api/prefs", { method: "PUT", json: { defaults: state.defaults, hiddenPicks: state.hiddenPicks } })); }
 /** Remove a pick from the list: the server leaves it out and fills its place from the day's reserves. */
 async function savePicks() { await act(api("/api/prefs", { method: "PUT", json: { defaults: state.defaults, hiddenPicks: state.hiddenPicks } })); void poll(); }
-/** Desk: a story of your own into today's picks (a link, pasted text or a file). Before 08:00 it waits for the daily run;
- *  after, it starts at once. Returns the new story's id when it started, "" when it waits, null when refused. */
+/** Desk: a story of your own into the picks (a link, pasted text or a file). It waits for the next daily run (00:00 IST);
+ *  added at night once the run has started, it starts at once. Returns the new story's id when it started, "" when it waits, null when refused. */
 export async function addOwnPick(input: { text: string; file?: File }): Promise<Id | "" | null> {
   const t = input.text.trim();
   let r: { started: Id | null } | null;

@@ -56,7 +56,8 @@ are skipped on a laptop. In CI they always run. **Never point it at a real datab
 | `test_posting.py` | Unlisted upload once, Post, never twice, anchor-only auto-post at 60 min, Post all |
 | `test_remake_discard.py` | Remake (to Review or straight to the queue), Discard, both refused while public or uploading |
 | `test_files.py` | Story files: only that story's, never outside its folder, private folders hidden |
-| `test_daily.py` | The 08:00 daily run: main picks only, once a day, never two stories from one pick |
+| `test_daily.py` | The daily run: main picks only, once a day, never two stories from one pick |
+| `test_night.py` | The night window: every GPU step waits for 00:00–07:00, AI rewrite refused by day, a checked daily story queues its own render once, own picks added by day wait for the next run |
 | `test_resume.py` | Restart recovery: jobs resume, renders requeue, posts never repeat, one render at a time, only in the window |
 | `test_store.py` | Safe ids, locking under parallel writers, render window and hold, text-share rule, passwords |
 | `test_writer.py` | Script checks: every number and name from the article, VO beat rules, busy GPU detection |

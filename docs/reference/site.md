@@ -443,10 +443,10 @@ render queue, needs you, just finished.
 - **Add your own** (2026-11-28): a dialog with a link or the article text, or a PDF/Word/text file →
   `addOwnPick` → `POST /api/picks` (`/api/picks/file`).
   - The pick shows for everyone on the desk as a card tagged **Yours**, with "Added by …".
-  - **Added before the daily run (08:00):** it says "Starts with the daily run" and starts with it.
-  - **Added after 08:00:** it starts at once and opens its Script page.
-  - Either way it runs the daily pipeline: 1-minute VO only, the script approved by itself, then voice, footage and the
-    clip check. The editor then checks the footage and it renders overnight.
+  - It waits on the desk, saying "Starts with the daily run at 00:00 IST", and starts with the next run (added by day:
+    tomorrow's). Added at night once tonight's run has started, it starts at once and opens its Script page.
+  - Either way it runs the daily pipeline at night: 1-minute VO only, the script approved by itself, voice, footage, the
+    clip check, then its render, with no editor stop. The editor posts it.
   - **Remove** on an own pick deletes it for everyone (`DELETE /api/picks/{id}`) until it has become a story.
 
 **In progress**: stories at stage script/visuals/review, in server order. Each row: headline, anchor face and name,
