@@ -1,6 +1,8 @@
 """A story's way through the site: edits on Script, Approve, the footage step (keywords, moments, uploads, maps),
 switching type, retries and re-voicing, then Render, the queue (order, move up, cancel). Each step checks which machine
 job it starts and what it refuses."""
+import datetime as dt
+
 import pytest
 
 import app as api
@@ -270,6 +272,7 @@ def test_rewrite_returns_only_changed_sections(ed, monkeypatch):
     import contextlib
     import writer
     p = at_stage("script", fmt="anchor_vo")
+    monkeypatch.setattr(store, "now", lambda: dt.datetime(2026, 11, 28, 1, 0, tzinfo=store.IST))   # inside the night window
     monkeypatch.setattr(store, "gpu", lambda use: contextlib.nullcontext())
     monkeypatch.setattr(writer, "ask", lambda *a, **k: {"sections": [{"id": "a1", "text": "Shorter a1."}, {"id": "v1", "text": "v1 line."}]})
     assert ed.post(f"/api/projects/{p['id']}/rewrite", json={"scope": "all", "chips": ["Shorter"]}).json() == {"a1": "Shorter a1."}
@@ -280,6 +283,7 @@ def test_rewrite_when_the_model_is_down(ed, monkeypatch):
     import writer
     from orchestrator import llm
     p = at_stage("script", fmt="anchor_vo")
+    monkeypatch.setattr(store, "now", lambda: dt.datetime(2026, 11, 28, 1, 0, tzinfo=store.IST))   # inside the night window
     monkeypatch.setattr(store, "gpu", lambda use: contextlib.nullcontext())
 
     def down(*a, **k):
