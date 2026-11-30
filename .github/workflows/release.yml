@@ -26,14 +26,19 @@ jobs:
         run: git merge-base --is-ancestor "$TAG" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
       - name: only a commit that passed the tests on GitHub
         env: { GH_TOKEN: "${{ github.token }}" }
+        # curl + python3: the runner on t7 has no gh CLI (the first release with this step, v1.1.0, stopped on it)
         run: |
           sha=$(git rev-parse "$TAG^{commit}")
-          for check in "static checks" "python tests" "browser tests"; do
-            ok=$(gh api "repos/${{ github.repository }}/commits/$sha/check-runs?per_page=100" \
-                 --jq "[.check_runs[] | select(.name == \"$check\" and .app.slug == \"github-actions\")] | (length > 0 and all(.conclusion == \"success\"))")
-            [ "$ok" = "true" ] || { echo "::error::$TAG ($sha): \"$check\" has not passed on GitHub; it is not installed"; exit 1; }
-          done
-          echo "all tests passed on $sha"
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" > "$RUNNER_TEMP/checks.json"
+          python3 - "$RUNNER_TEMP/checks.json" "$TAG ($sha)" <<'PY'
+          import json, sys
+          runs = [c for c in json.load(open(sys.argv[1]))["check_runs"] if c["app"]["slug"] == "github-actions"]
+          for check in ("static checks", "python tests", "browser tests"):
+              these = [c for c in runs if c["name"] == check]
+              if not these or any(c["conclusion"] != "success" for c in these):
+                  sys.exit(f'::error::{sys.argv[2]}: "{check}" has not passed on GitHub; it is not installed')
+          print("all tests passed on", sys.argv[2])
+          PY
       - name: check
         run: deploy/check.sh
       - name: install
