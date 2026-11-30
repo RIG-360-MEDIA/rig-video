@@ -1611,7 +1611,7 @@ def placed_items(p, sid, work):
         r, d = x["ref"], max(0.5, x["out"] - x["in"])
         if r["kind"] == "moment":
             f = next((y for w in every for y in w.get("found", []) if y["id"] == r["videoId"]), None)
-            m = f and f["moments"][r["moment"]]
+            m = f and r["moment"] < len(f["moments"]) and f["moments"][r["moment"]]   # a re-search can leave fewer moments
             if not m or not m.get("clip"):
                 continue
             treat = (m.get("treat") or {}).get("kind") if x.get("useTreated") else None
