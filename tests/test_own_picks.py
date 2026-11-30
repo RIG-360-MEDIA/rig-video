@@ -1,6 +1,6 @@
 """The desk's own picks: an editor adds a story of their own (link, pasted text, file) to today's picks. Before the
-08:00 daily run it waits and starts with it; after 08:00 it starts at once. Either way it runs the daily pipeline:
-1-minute VO only, script approved by itself, then voices and footage, then the editor and the overnight render."""
+daily run it waits on the desk and starts with it; added once the run has started it starts at once. Either way it runs
+the daily pipeline: 1-minute VO only, script approved by itself, then voices, footage and the night render."""
 import datetime as dt
 
 import pytest
@@ -21,8 +21,11 @@ def morning(monkeypatch):
 
 
 @pytest.fixture
-def daytime(monkeypatch):
-    monkeypatch.setattr(store, "now", at(11, 30))
+def run_started(monkeypatch):
+    """01:00, tonight's daily run already started (its marker): an own pick added now starts at once."""
+    monkeypatch.setattr(store, "now", at(1, 0))
+    (store.DATA / "daily").mkdir(parents=True, exist_ok=True)
+    (store.DATA / "daily" / "2026-11-28.json").write_text("{}")
 
 
 def add(c, **body):
@@ -38,7 +41,7 @@ def test_added_before_8_waits_on_the_desk(ed, spawned, morning):
     assert r.status_code == 200, r.text
     assert r.json()["started"] is None and spawned == [] and store.all_projects() == []
     p = own(ed)[0]
-    assert p["headline"].startswith("Floods hit the Kathmandu valley") and p["addedBy"] == "Ed" and "08:00" in p["waiting"]
+    assert p["headline"].startswith("Floods hit the Kathmandu valley") and p["addedBy"] == "Ed" and "daily run" in p["waiting"]
 
 
 def test_waiting_picks_start_with_the_daily_run(ed, spawned, morning, monkeypatch):
@@ -63,7 +66,7 @@ def test_own_picks_start_even_if_dnl_selection_is_late(ed, spawned, morning, mon
     assert api.daily_start() == []                                               # never twice
 
 
-def test_added_after_8_starts_at_once(ed, spawned, daytime):
+def test_added_after_the_run_started_starts_at_once(ed, spawned, run_started):
     r = add(ed, kind="text", text=ARTICLE).json()
     p = store.read(r["started"])
     assert p["_pick"] == r["pick"]["id"] and p["_autoApprove"] and p["format"] == "vo_only" and jobs(spawned) == ["write"]
@@ -94,7 +97,7 @@ def test_everyone_on_the_desk_sees_it_and_anyone_can_remove_it(ed, morning):
     assert ana.delete(f"/api/picks/{pid}").status_code == 404
 
 
-def test_a_started_pick_cannot_be_removed(ed, daytime):
+def test_a_started_pick_cannot_be_removed(ed, run_started):
     r = add(ed, kind="text", text=ARTICLE).json()
     assert ed.delete(f"/api/picks/{r['pick']['id']}").status_code == 409
 
