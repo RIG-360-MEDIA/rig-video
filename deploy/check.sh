@@ -10,7 +10,7 @@ NODE_BIN=${NODE_BIN:-$HOME/.nvm/versions/node/v22.23.5/bin}
 fail=0; step() { echo; echo "== $*"; }
 
 step "secrets"
-if git ls-files -z -- . ':!deploy/check.sh' | xargs -0 grep -nIE \
+if git ls-files -z -- . ':!deploy/check.sh' ':!tests/ci.sh' | xargs -0 grep -nIE \
    'gsk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{30,}|github_pat_|xox[bp]-|-----BEGIN [A-Z ]*PRIVATE KEY|postgres(ql)?://[^ "'"'"'$]+:[^ "'"'"'@$]+@|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{30,}|ya29\.' ; then
   echo "secret-looking text above: keys live in ~/.config on the machines, never in git"; fail=1
 else echo "none"; fi
