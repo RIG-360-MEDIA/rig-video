@@ -130,7 +130,7 @@ test("a too-short own pick is refused with a message", async ({ page }) => {
   await page.getByRole("button", { name: "Add your own" }).click();
   await page.getByRole("dialog").getByLabel("Link or article text").fill("Too short to be an article.");
   await page.getByRole("dialog").getByRole("button", { name: "Add to today's picks" }).click();
-  await expect(page.getByText("too short to be an article")).toBeVisible();
+  await expect(page.getByText("That looks too short to be an article")).toBeVisible();   // the message, not the typed text
 });
 
 test("sign out ends the session", async ({ page }) => {
