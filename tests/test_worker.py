@@ -4,7 +4,9 @@ event dates, part-by-part search pipelining, and the daily run's chain: write ->
 (after the check) keep VO only or give it an anchor."""
 import contextlib
 import datetime as dt
+import sys
 import time
+import types
 
 import pytest
 
@@ -232,3 +234,18 @@ def test_type_is_decided_once_and_only_for_the_daily_run(started):
     e = at_stage("review")
     worker.decide_type(e)
     assert store.read(p["id"])["format"] == "vo_only" and store.read(e["id"])["format"] == "vo_only" and started == []
+
+
+# ------------------------------------------------------------------ the anchor assembly's placed footage
+
+def test_a_placed_moment_the_search_no_longer_has_is_skipped_not_a_crash(tmp_path, monkeypatch):
+    """2026-11-29: a render failed at assembly (IndexError) because a placement pointed at moment 1 of a video that a
+    later search had left with one moment. It is skipped like an uncut moment; the others still play."""
+    p = at_stage("review", fmt="anchor_vo")
+    found = {"id": "vid1", "moments": [{"clip": "c0"}]}
+    p["visuals"]["v1"] = {"found": [found], "placed": [
+        {"id": "x1", "in": 0.0, "out": 2.0, "ref": {"kind": "moment", "videoId": "vid1", "moment": 1}},
+        {"id": "x2", "in": 0.0, "out": 3.0, "ref": {"kind": "moment", "videoId": "vid1", "moment": 0}}]}
+    p["_clipfiles"] = {"c0": "/clips/c0.mp4"}
+    monkeypatch.setitem(sys.modules, "orchestrator.assets", types.SimpleNamespace())   # stills only (PIL); none here
+    assert [it[0] for it in worker.placed_items(p, "v1", tmp_path)] == ["/clips/c0.mp4"]
