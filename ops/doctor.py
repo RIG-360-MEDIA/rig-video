@@ -51,7 +51,7 @@ for line in (HOME / ".config/rigvideo/api.env").read_text().splitlines() if (HOM
     if "=" in line and not line.startswith("#"):
         k, v = line.split("=", 1)
         env[k.strip()] = v.strip()
-check("daily auto-start on", env.get("RIGVIDEO_DAILY_AUTO") == "1", f"RIGVIDEO_DAILY_AUTO={env.get('RIGVIDEO_DAILY_AUTO')} at {env.get('RIGVIDEO_DAILY_AT', '08:00')} IST")
+check("daily auto-start on", env.get("RIGVIDEO_DAILY_AUTO") == "1", f"RIGVIDEO_DAILY_AUTO={env.get('RIGVIDEO_DAILY_AUTO')} (starts at 00:00 IST)")
 
 # YouTube refuses the office IP: downloads go through Cloudflare WARP (warp-proxy.service, SOCKS5 :18091)
 r = sh("curl", "-s", "-m", "8", "-o", "/dev/null", "-w", "%{http_code}", "-x", "socks5h://127.0.0.1:18091", "https://www.youtube.com/generate_204")
