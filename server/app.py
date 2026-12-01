@@ -8,6 +8,7 @@ import os
 import pathlib
 import re
 import secrets
+import signal
 import subprocess
 import sys
 import threading
@@ -102,7 +103,7 @@ def spawn(pid, job, *args):
         j = (store.read(pid).get("_jobs") or {}).get(job) or {}
         if pr and pr.poll() is None or j.get("state") == "running" and alive(j.get("os_pid")):
             return                                                  # already running: it picks up the new work itself
-        store.job(pid, job, state="running", progress=0.0, note="Starting", error=None)
+        store.job(pid, job, state="running", progress=0.0, note="Starting", error=None, args=list(args), night=None)
         logf = open(store.pdir(pid) / "log.txt", "a")
         logf.write(f"\n===== {store.stamp()} {job} {' '.join(args)}\n")
         logf.flush()
@@ -140,6 +141,53 @@ def resume(p, job, j):
     return True
 
 
+NIGHT_JOBS = ("write", "voice", "search", "check", "final")          # worker.NIGHT's jobs; a render is the queue's
+FOOTAGE_BACKEND = "\0".join(["app.main:app", "--host", "127.0.0.1", "--port", "8787"]).encode()   # t7's footage search (speech-to-text on the GPU)
+
+
+def stop_by_day():
+    """07:00: nothing of ours keeps a GPU by day (user 2026-12-01; that night a render and a 12-hour transcription ran on
+    to 13:30). A job at work (it passed worker.wait_for_night: `night` set) is stopped with its whole process group and
+    goes back in line for 00:00: a render to the front of the queue (not counted as a restart), any other job started
+    again (it waits for the night). Jobs already waiting are left alone. An anchor render's ComfyUI is killed and the
+    tenants it paused are restored now (not 5 h later by the backup timer). The footage backend is stopped; the next
+    search starts it.
+    ponytail: a keyword job (no os_pid recorded) is not stopped; it fails when the backend goes and is searched again."""
+    for p in store.all_projects():
+        for job, j in (p.get("_jobs") or {}).items():
+            if j.get("state") != "running" or not alive(j.get("os_pid")) or not (job == "render" or job in NIGHT_JOBS and j.get("night")):
+                continue
+            print(f"07:00: stopping {p['id']} {job}", flush=True)
+            with LOCK:
+                pr = RUNNING.pop((p["id"], job), None)
+            try:
+                os.killpg(j["os_pid"], signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            if pr:
+                pr.wait(30)                                     # reaped, so spawn() sees it gone
+            for _ in range(20):                                 # one another job started is reaped by init
+                if not alive(j["os_pid"]):
+                    break
+                time.sleep(0.5)
+            if job == "render":
+                subprocess.run(["pkill", "-9", "-f", "[m]ain.py --listen"])
+                for rec in (store.pdir(p["id"]) / "render").rglob("paused.json"):
+                    subprocess.run([TOOLS_PY, str(store.HOME / "anchor-studio/studio-app/pipeline/orchestrator/gpu.py"), "restore", str(rec)])
+                store.job(p["id"], job, state=None)
+                store.update(p["id"], lambda q: (q["render"].update(state="queued", percent=0),
+                                                 q.get("final") and q["final"].update(progress=0, note="Waiting for the night run (00:00-07:00 IST)")))
+            else:
+                spawn(p["id"], job, *j.get("args", []))
+    for c in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            if FOOTAGE_BACKEND in c.read_bytes():
+                os.kill(int(c.parent.name), signal.SIGTERM)
+                print("07:00: stopped the footage backend", flush=True)
+        except (OSError, ValueError):
+            pass
+
+
 def monitor():
     """Reap ended jobs (a job whose process is gone is marked failed); start the next render when the GPU is free."""
     while True:
@@ -166,6 +214,9 @@ def monitor():
                     auto_post(p)
                 except Exception as e:                              # one story's trouble never stops the monitor
                     print("auto_post", p.get("id"), repr(e), flush=True)
+            if not store.in_window() and time.time() - getattr(monitor, "day_t", 0) > 60:
+                monitor.day_t = time.time()
+                stop_by_day()
             q = queue()
             if q and q[0]["render"]["state"] == "queued" and not any(k[1] == "render" for k in RUNNING) and store.in_render_window():
                 store.update(q[0]["id"], lambda x: x["render"].update(state="rendering"))

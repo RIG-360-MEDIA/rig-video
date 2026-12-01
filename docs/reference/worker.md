@@ -432,7 +432,7 @@ Then `start_job(check)` and return (the check waits for the voices).
 - **Search lines** (`dated`, line 1179): the beat's `search` (else its first 60 chars of text), plus on the first event
   beat the event line. Each gets ` after:<date>` (event beats only) and ` limit:10`.
 - **Query syntax** (parsed by the backend, `footage/backend/app/footage/search.py:15-16`): `after:YYYY-MM-DD` is removed
-  from the text and used as YouTube's `publishedAfter`; `limit:N` (1–25) sets how many videos the line asks for.
+  from the text and used as YouTube's `publishedAfter`; `limit:N` (1–25) sets how many videos the line asks for; `maxdur:N` skips speech-to-text for longer videos.
 - **No suggested keywords** on the VO path (YouTube quota).
 - `add()` (1194): queues lines not already on the project and starts a batch for new lines and lines in `error` (a
   restart cut them off).

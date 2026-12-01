@@ -9,6 +9,7 @@ from app.footage.edit_plan import build_edit_plan, count_moments
 from app.footage.matcher import match_video
 from app.footage.script_parse import parse_script
 from app.footage.search import search_videos
+from app.footage.search import MAXDUR
 from app.footage.transcript import get_transcript
 
 logger = logging.getLogger(__name__)
@@ -166,10 +167,12 @@ async def _process_keyword(keyword_id: str) -> None:
                 ),
             )
 
+        m = MAXDUR.search(keyword["text"])
+        maxdur = int(m.group(1)) if m else None
         for i, (row_id, video) in enumerate(zip(row_ids, videos)):
             _set_keyword(keyword_id, "analyzing", f"Reading video {i + 1} of {len(videos)}…")
             try:
-                transcript = await asyncio.to_thread(get_transcript, video["video_id"])
+                transcript = await asyncio.to_thread(get_transcript, video["video_id"], maxdur)
                 _set_keyword(keyword_id, "analyzing", f"Finding moments in video {i + 1} of {len(videos)}…")
                 match = await asyncio.to_thread(match_video, segment, keyword, video, transcript)
                 db.execute(

@@ -67,6 +67,10 @@ check("t3 writer + voice box reachable", r.stdout.strip() == "ready", (r.stderr 
 
 free = shutil.disk_usage(DATA).free / 1e9
 check("t7 data disk free", free > 40, f"{free:.0f} GB")
+# the 9:16 converter's OCR: onnxruntime-gpu 1.23.2 (CUDA 12, as torch cu128). 1.32 needs CUDA 13 libraries t7 does not
+# have and silently runs on the CPU (2026-12-01: one shot took 4 h); its CUDA 13 extras overwrite torch's cuDNN.
+r = sh(str(HOME / "anchor-studio/vertical/.venv/bin/python"), "-c", "import onnxruntime; print(onnxruntime.__version__)")
+check("9:16 converter onnxruntime-gpu 1.23.2", r.stdout.strip() == "1.23.2", (r.stdout or r.stderr).strip()[-80:])
 r = sh("nvidia-smi", "--query-gpu=temperature.gpu,memory.used", "--format=csv,noheader")
 check("t7 GPU", r.returncode == 0, r.stdout.strip(), critical=False)
 

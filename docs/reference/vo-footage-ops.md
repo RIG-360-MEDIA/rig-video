@@ -687,12 +687,13 @@ RIG-Video's script is always one segment: a short brief ("place: headline. Event
 wanted: maps, graphics, a presenter in a studio, footage of other incidents.") then `SEGMENT 1 — <line>`
 (`server/worker.py:1184-1188`). A one-segment script keeps a small local model from mis-splitting.
 
-**2. Keywords.** Each keyword is a YouTube query. Two options are read out of the text (`app/footage/search.py:15-34`):
+**2. Keywords.** Each keyword is a YouTube query. Three options are read out of the text (`app/footage/search.py:15-34`):
 
 | Option | Effect |
 |---|---|
 | `after:YYYY-MM-DD` | Data API `publishedAfter=<date>T00:00:00Z`. In the yt-dlp fallback: YouTube's results-page upload-date filter, the smallest of this week / month / year that contains the date (`_SP`). |
 | `limit:N` | Videos for this keyword, 1 to 25, instead of `FOOTAGE_VIDEOS_PER_KEYWORD` |
+| `maxdur:N` | No speech-to-text for a video longer than N s (not cached, so a caller without the option still gets it). RIG-Video's VO lines send `maxdur:2400`, the checker's `MAX_VIDEO_S`. |
 
 Which keywords RIG-Video runs:
 
