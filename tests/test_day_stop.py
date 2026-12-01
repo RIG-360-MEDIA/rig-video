@@ -59,7 +59,7 @@ def test_a_render_goes_back_to_the_queue_and_paused_tenants_come_back_now(procs,
     q = store.read(p["id"])
     assert killed == [4103] and spawned == [] and "render" not in q["_jobs"]
     assert q["render"]["state"] == "queued" and "resumes" not in q["render"] and "night" in q["final"]["note"]
-    assert any("ain.py --listen" in " ".join(c) for c in ran)                   # ComfyUI killed
+    assert any("ain.py --listen 0.0.0.0 --port 8199" in " ".join(c) for c in ran)                   # ComfyUI killed
     assert any(c[-2:] == ["restore", str(rec)] for c in ran)                      # tenants restored now, not in 5 h
 
 

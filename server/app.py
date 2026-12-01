@@ -171,7 +171,7 @@ def stop_by_day():
                     break
                 time.sleep(0.5)
             if job == "render":
-                subprocess.run(["pkill", "-9", "-f", "[m]ain.py --listen"])
+                subprocess.run(["pkill", "-9", "-f", "[m]ain.py --listen 0.0.0.0 --port 8199"])   # ours only: the bare pattern also kills rig-grow (:8189)
                 for rec in (store.pdir(p["id"]) / "render").rglob("paused.json"):
                     subprocess.run([TOOLS_PY, str(store.HOME / "anchor-studio/studio-app/pipeline/orchestrator/gpu.py"), "restore", str(rec)])
                 store.job(p["id"], job, state=None)
