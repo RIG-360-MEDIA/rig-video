@@ -163,7 +163,7 @@ admin (sudo) rights.**
 |---|---|---|---|
 | 00:00 (retried every 30 min until it works) | **Selection.** The day's 10 hard-news stories and 10 reserves are chosen from the RIG news DB. Result: `rigvideo-data/selection/<date>.json`. | t7 + t3 (LLM) | machine |
 | 00:00 | **Daily run** starts once the selection is done. Each of the 10 picks (and the desk's own picks) becomes a 1-minute VO-only story that writes, voices, searches, checks and queues its own render (section 4). No editor stop. | t7, t3, t8 | machine |
-| 00:00–07:00 | **Night window.** Every GPU step runs only now: script and voice (t3), footage search and vision (t7, t8), clip check, final video and renders (t7). The render queue runs one story at a time (sections 5 and 6). A step asked for by day waits for 00:00; one started before 07:00 finishes. Whatever is not done by 07:00 carries on the next night. | t3, t7, t8 | machine |
+| 00:00–07:00 | **Night window.** Every GPU step runs only now: script and voice (t3), footage search and vision (t7, t8), clip check, final video and renders (t7). The render queue runs one story at a time (sections 5 and 6). A step asked for by day waits for 00:00. At 07:00 whatever is still at work is stopped (`app.stop_by_day`): a render goes back to the queue, any other step waits for 00:00 again, the footage backend is stopped and paused GPU tenants are restored. Clip checks run one at a time (`check.lock`). | t3, t7, t8 | machine |
 | after each render | **Upload** to YouTube as *unlisted*, into the *Awaiting approval* playlist. | t7 → YouTube | machine |
 | ~07:00 | t7 restarts every day (its owner's setting). Everything starts again by itself (section 12). | t7 | — |
 | 07:30 | `doctor` health check (section 13). | t7 | machine |

@@ -1050,7 +1050,7 @@ def start_job(pid, job, *args):
     j = (store.read(pid).get("_jobs") or {}).get(job) or {}
     if j.get("state") == "running" and j.get("os_pid") and os.path.exists(f"/proc/{j['os_pid']}"):
         return
-    store.job(pid, job, state="running", progress=0.0, note="Starting", error=None)
+    store.job(pid, job, state="running", progress=0.0, note="Starting", error=None, args=list(args), night=None)
     logf = open(store.pdir(pid) / "log.txt", "a")
     logf.write(f"\n===== {store.stamp()} {job} {' '.join(args)}\n")
     logf.flush()
@@ -1066,6 +1066,7 @@ def vo_date(p):
 
 
 VO_LIMIT = 10      # videos per VO search line; the footage backend's default is 5, and a search costs the same quota either way
+VO_MAX_S = 2400    # = vo_pick.MAX_VIDEO_S: the checker skips longer videos, so the search spends no speech-to-text on them
 
 
 def respell(word, titles):
@@ -1097,7 +1098,7 @@ def search_vo(c, p):
     ev = (p.get("_vo") or {}).get("eventSearch") or event_query(p["headline"])
     first = next((s["id"] for s in sections(p) if s.get("cls") != "archive"), None)
     todo = [s for s in sections(p) if not (p["visuals"].get(s["id"]) or {}).get("found")]   # not searched, or found nothing
-    dated = lambda q, s: q + ("" if s.get("cls") == "archive" else f" after:{after}") + f" limit:{VO_LIMIT}"
+    dated = lambda q, s: q + ("" if s.get("cls") == "archive" else f" after:{after}") + f" limit:{VO_LIMIT} maxdur:{VO_MAX_S}"
     jobs = {}
     for s in todo:
         part(pid, s["id"], "Searching YouTube")
@@ -1279,9 +1280,12 @@ def step_check(p, only=()):
                 ((p.get("_jobs") or {}).get("voice") or {}).get("state") == "failed":
             break
         time.sleep(10)
-    store.job(pid, "check", note="Waiting its turn (a render or a footage search is using the machine)")
+    store.job(pid, "check", note="Waiting its turn (another story's clip check, a render or a footage search)")
     edit_state(pid, note="Waiting its turn")
-    with store._lock(store.DATA / "search.lock", shared=True):
+    # one check at a time (check.lock): the vision model answers one request at a time anyway (-np 1), and three checks
+    # side by side took ~37 min each on 2026-12-01 instead of finishing one by one; taken before search.lock, so a
+    # waiting check never holds a render out
+    with store._lock(store.DATA / "check.lock"), store._lock(store.DATA / "search.lock", shared=True):
         p = store.read(pid)
         out = store.pdir(pid) / ("check_anchor" if anchor else "check")
         out.mkdir(exist_ok=True)
@@ -1782,8 +1786,9 @@ NIGHT = ("selection", "write", "voice", "search", "keyword", "check", "final")  
 def wait_for_night(kind):
     """Nothing runs on the GPUs by day (user 2026-11-30): t3's script and voice models, t8's vision model and t7's
     search, check and final video are other teams' outside the night window. A step asked for by day (an editor's, or
-    the next step of a chain) waits here, its job saying so, and starts at 00:00; one started inside the window
-    finishes even if it runs past 07:00. A restart meanwhile: the API's resume() starts it again and it waits again.
+    the next step of a chain) waits here, its job saying so, and starts at 00:00. Past the gate the job is marked `night`:
+    one still at work at 07:00 is stopped by the API (app.stop_by_day) and started again, to wait here for the next night.
+    A restart meanwhile: the API's resume() starts it again and it waits again.
     ponytail: one sleeping process per waiting job; a real job queue if that ever gets heavy."""
     told = False
     while not store.in_window():
@@ -1791,6 +1796,8 @@ def wait_for_night(kind):
             store.job(PID, kind, note="Waiting for the night run (00:00-07:00 IST)")
             told = True
         time.sleep(60)
+    if PID:
+        store.job(PID, kind, night=store.stamp())
 
 
 def main():

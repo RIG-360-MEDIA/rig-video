@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 
 AFTER = re.compile(r"\s*\bafter:(\d{4}-\d{2}-\d{2})\b")
 LIMIT = re.compile(r"\s*\blimit:(\d{1,2})\b")      # a caller asking for more (or fewer) videos than the default
+# "maxdur:N": the caller drops videos longer than N s (RIG-Video's VO checker, 2400): speech-to-text is not spent on them
+MAXDUR = re.compile(r"\s*\bmaxdur:(\d+)\b")
 
 
 async def search_videos(query: str, limit: int) -> list[dict]:
@@ -27,7 +29,7 @@ async def search_videos(query: str, limit: int) -> list[dict]:
     via yt-dlp still works, just slower."""
     m = AFTER.search(query)
     after = m.group(1) if m else None
-    query = AFTER.sub("", query).strip()
+    query = MAXDUR.sub("", AFTER.sub("", query)).strip()
     n = LIMIT.search(query)
     if n:
         limit = max(1, min(25, int(n.group(1))))

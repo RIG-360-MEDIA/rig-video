@@ -48,12 +48,14 @@ class VideoTranscript:
     incomplete: bool = False
 
 
-def get_transcript(video_id: str) -> VideoTranscript:
+def get_transcript(video_id: str, whisper_max_dur: float | None = None) -> VideoTranscript:
     """Caption text plus duration/chapters for one YouTube video, cached in
     footage_transcripts -- the same video often turns up under several
     keywords of one project (and across projects), and captions never change
     once published, so it's only ever fetched once. A video with no captions
-    at all is cached too (with empty lines), so it isn't retried every time."""
+    at all is cached too (with empty lines), so it isn't retried every time.
+    whisper_max_dur: a longer video gets no speech-to-text (its caller drops it anyway; 2026-12-01 a 12-hour stream
+    held the one speech-to-text slot all night and every other search timed out behind it). Not cached then."""
     row = db.fetch_one("SELECT * FROM footage_transcripts WHERE video_id=?", (video_id,))
     if row:
         return VideoTranscript(
@@ -63,7 +65,7 @@ def get_transcript(video_id: str) -> VideoTranscript:
             lines=json.loads(row["lines_json"]),
         )
 
-    transcript = _fetch(video_id)
+    transcript = _fetch(video_id, whisper_max_dur)
     # A failed fetch (no metadata, or a caption track that wouldn't
     # download) is most likely a transient block (429/bot check), not a
     # captionless video -- don't cache that, so a later run can try again.
@@ -80,7 +82,7 @@ def get_transcript(video_id: str) -> VideoTranscript:
     return transcript
 
 
-def _fetch(video_id: str) -> VideoTranscript:
+def _fetch(video_id: str, whisper_max_dur: float | None = None) -> VideoTranscript:
     info = _fetch_info(video_id)
     if info is None:
         return VideoTranscript()
@@ -103,7 +105,10 @@ def _fetch(video_id: str) -> VideoTranscript:
                 transcript.lines = lines
             else:
                 transcript.incomplete = True
-    if not transcript.lines and WHISPER_MODEL:
+    if not transcript.lines and WHISPER_MODEL and whisper_max_dur and (transcript.duration_seconds or 0) > whisper_max_dur:
+        logger.info("No speech-to-text for %s: %.0f s is longer than the caller keeps", video_id, transcript.duration_seconds)
+        transcript.incomplete = True                       # another caller (no limit) may still transcribe it
+    elif not transcript.lines and WHISPER_MODEL:
         lines = _whisper_lines(video_id, transcript.duration_seconds or 0)
         if lines:
             transcript.lines, transcript.incomplete = lines, False

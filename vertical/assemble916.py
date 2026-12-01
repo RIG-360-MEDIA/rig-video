@@ -10,10 +10,11 @@ title card, quote cards. One final encode.
 Files are named by the cut (video, start, length, kind), so a rebuild after an edit only makes the changed cuts.
 When YouTube refuses the download (bot check on a shared IP), the checker's own <=480p copy is used and counted as low.
 Prints PROGRESS k/n and STAGE <what>."""
-import json, os, pathlib, subprocess, sys
+import json, os, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gfx916, sound916
 H = pathlib.Path.home()
+ist = lambda: time.strftime("%H:%M:%S", time.gmtime(time.time() + 19800))   # IST, like the worker's log (t7's clock is UTC)
 FF = str(H / "anchor-studio/repos/ffmpeg-shared/current/bin/ffmpeg")
 YT = os.environ.get("VO_YTDLP", str(H / "anchor-studio/repos/social_verifier/ytdlp_node.sh"))
 PY, V = str(H / "anchor-studio/vertical/.venv/bin/python"), str(H / "anchor-studio/vertical") + "/"
@@ -108,7 +109,7 @@ def build(pd, out, pj=None):
                     how.write_text(json.dumps(h))
             cut.update(v=v, key=key, **json.loads(how.read_text()))
             cuts.append(cut)
-            print(k, b["sectionId"], c["kind"], c["shows"][:50], "|", cut["how"], "" if cut["full"] else "| 480p copy", flush=True)
+            print(ist(), k, b["sectionId"], c["kind"], c["shows"][:50], "|", cut["how"], "" if cut["full"] else "| 480p copy", flush=True)
         t = p["_takes"][s["voice"]["pick"]]
         w = out / f"voice_{b['sectionId']}.wav"
         run(FF, "-v", "error", "-y", "-i", t["file"], "-af", f"silenceremove=start_periods=1:start_threshold=-45dB,apad,"
@@ -126,16 +127,17 @@ def build(pd, out, pj=None):
                 run(FF, "-v", "error", "-y", "-ss", f"{c['start'] - c['pre'] - c['a']:.3f}", "-t", f"{c['len']:.3f}", "-i", c["raw"],
                     "-an", "-c:v", "libx264", "-crf", "14", "-preset", "medium", src)
                 run(PY, V + "vconv.py", src, c["vx"], *(["--fit"] if c["how"].startswith("whole") else []), capture_output=True, text=True)
-    print(f"PROGRESS {n - 2}/{n}\nSTAGE Making the sound", flush=True)
+    print(f"PROGRESS {n - 2}/{n}\nSTAGE Making the sound\n" + ist() + " making the sound", flush=True)
     fx = sound916.foley(out, [(c["vx"], c["prompt"]) for c in cuts if c["loud"] >= 0])
     for c in cuts:
         c["fx"] = fx.get(c["vx"]) if c["loud"] >= 0 else None
-    print(f"PROGRESS {n - 1}/{n}\nSTAGE Mixing and captions", flush=True)
+    print(f"PROGRESS {n - 1}/{n}\nSTAGE Mixing and captions\n" + ist() + " mixing and captions", flush=True)
     vs = {b: out / w for b, w in voices.items()}
     ln = sound916.mix(out, cuts, vs)
     (out / "plan.json").write_text(json.dumps({"cuts": [{k: c[k] for k in ("beat", "len", "pre")} for c in cuts], "voices": voices}))
+    print(ist(), "mix done", flush=True)    # stage times in the log: 2026-12-01 a 58 s video sat 4.5 h here
     gfx = gfx916.ass(out, pj)
-    print(f"PROGRESS {n}/{n}\nSTAGE Finishing the video", flush=True)
+    print(f"PROGRESS {n}/{n}\nSTAGE Finishing the video\n" + ist() + " finishing the video", flush=True)
     (out / "v.txt").write_text("".join(f"file '{pathlib.Path(c['vx']).name}'\n" for c in cuts))
     run(FF, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", out / "v.txt", "-i", out / "mix.wav", "-filter_complex",
         f"[0:v]ass={gfx}:fontsdir={gfx916.FONTS}[v];[1:a]{ln},aresample=48000[a]", "-map", "[v]", "-map", "[a]",
@@ -144,7 +146,7 @@ def build(pd, out, pj=None):
     keep = ("beat", "shows", "prompt", "secs", "loud", "pre", "post", "how", "full", "check")
     (out / "build.json").write_text(json.dumps({"cuts": [{k: c[k] for k in keep if k in c} for c in cuts],
                                                 "soundUps": ups, "foley": sum(bool(c.get("fx")) for c in cuts)}, indent=1))
-    print("final", out / "final_916.mp4")
+    print(ist(), "final", out / "final_916.mp4")
 
 if __name__ == "__main__":
     build(pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), *sys.argv[3:4])
