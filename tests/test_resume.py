@@ -25,7 +25,8 @@ def test_final_resumes_with_again(spawned):
     assert spawned[-1][1:] == ("final", ("again",))
 
 
-def test_render_goes_back_in_the_queue(spawned):
+def test_render_goes_back_in_the_queue(spawned, monkeypatch):
+    monkeypatch.setattr(api, "end_render", lambda p: None, raising=False)       # frees its ComfyUI (no real process here)
     p = running("render")
     assert api.resume(p, "render", {"state": "running"})
     r = store.read(p["id"])
@@ -53,6 +54,7 @@ def one_tick(monkeypatch):
 
 def test_monitor_gives_up_and_marks_failed(monkeypatch, spawned):
     monkeypatch.setattr(api, "AUTO_RESUME", 0)
+    monkeypatch.setattr(api, "start_render", lambda: None, raising=False)   # the fixture's post story is also "rendering": not this test's point
     r = running("render", stage="render")
     p = running("post")
     store.update(p["id"], lambda q: q.update(posts={"youtube": {"state": "posting"}}))

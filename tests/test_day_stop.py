@@ -13,14 +13,15 @@ from conftest import at_stage, new_story
 
 @pytest.fixture
 def procs(monkeypatch):
-    """Fake live processes: os_pid -> alive; killpg ends one and records it."""
+    """Fake live processes: os_pid -> alive; stopping one (its process group, or its whole tree) records it."""
     live, killed, ran = set(), [], []
     monkeypatch.setattr(api, "alive", lambda pid: pid in live)
 
-    def killpg(pid, sig):
+    def kill(pid, sig=None):
         live.discard(pid)
         killed.append(pid)
-    monkeypatch.setattr(api.os, "killpg", killpg)
+    monkeypatch.setattr(api.os, "killpg", kill)
+    monkeypatch.setattr(api, "kill_tree", kill, raising=False)    # the night-reliability API stops the whole tree
     monkeypatch.setattr(api.subprocess, "run", lambda cmd, **k: ran.append(cmd))
     return live, killed, ran
 
