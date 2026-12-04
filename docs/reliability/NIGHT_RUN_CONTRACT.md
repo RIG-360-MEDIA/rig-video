@@ -160,3 +160,18 @@ own in this run: everything was already stuck behind the hung check, so those fa
 their own scenarios after the fix.
 
 Not yet run: **dawn** (07:00 with a render at work). Needs a free evening slot; the real night runs 00:00–07:00.
+
+### After the fix (branch `night-reliability`, 2026-12-04, trijya-7, CPU only, `nice 19`)
+
+Sim quiet limit `RIGVIDEO_STALL_MIN=4`, download cap `RIGVIDEO_DL_TIMEOUT=120` (production: 25 min and 900 s; the cap
+stays below the limit in both).
+
+**Faults night (6 stories, every fault above): PASS — 5 of 6 videos, no rule broken.** Hanging downloads were given
+up by their own cap; the live stream was skipped by yt-dlp's filter; the 4-min vision outage was waited out; t3's
+6-min outage, the API restart and the killed worker were recovered by themselves. The 6th story (its search made to
+never move) was stopped, started again once, then failed with "No progress … Stopped twice; it needs a look" — it cost
+that story only. Posting shows failed only because the sandbox has no YouTube keys.
+
+Found and fixed on the way (runs 1–2): a lock holder still showing a stale "Waiting its turn" note (the watchdog now
+reads lock waits from the kernel, never notes); the sim's quiet limit below the per-download cap; a 4-min vision
+outage failing a story (now waited out up to 15 min).

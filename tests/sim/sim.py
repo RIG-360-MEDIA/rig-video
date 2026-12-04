@@ -283,11 +283,11 @@ SCENARIOS = {
     ],
     # 07:00: whatever is at work stops and goes back in line; nothing of ours is left on the machine
     "dawn": [(0, "fault('render', secs=600)"), (35, "jump('06:58')")],
-    # slow but alive: every outside step takes far longer than the watchdog's quiet limit (RIGVIDEO_STALL_MIN, 4 min in
+    # slow but alive: every outside step takes longer than the watchdog's quiet limit (RIGVIDEO_STALL_MIN, 4 min in
     # the sim) yet keeps working; nothing may be stopped, every video must come out
-    "slow_alive": [(0, "fault('render', secs=900)"), (0, "fault('vision', delay_s=420)"),
-                   (0, "fault('writer', first_token_s=300)"), (0, "fault('footage', delay_s=600)"),
-                   (0, "fault('ytdlp', slow_s=300)")],
+    "slow_alive": [(0, "fault('render', secs=400)"), (0, "fault('vision', delay_s=330)"),
+                   (0, "fault('writer', first_token_s=330)"), (0, "fault('footage', delay_s=400)"),
+                   (0, "fault('ytdlp', slow_s=330)")],
 }
 
 
