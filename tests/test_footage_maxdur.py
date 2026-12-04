@@ -23,6 +23,7 @@ def tr(monkeypatch):
     stubs = {"app": pkg, "app.core": core, "app.core.db": core.db,
              "app.core.config": types.SimpleNamespace(settings=settings),
              "app.core.ytdlp_cookies": types.SimpleNamespace(cookies_args=None),
+             "app.core.proc": types.SimpleNamespace(run_group=None),
              "app.search": types.SimpleNamespace(youtube=None), "app.search.youtube": None}
     for name, mod in stubs.items():
         monkeypatch.setitem(sys.modules, name, mod)
