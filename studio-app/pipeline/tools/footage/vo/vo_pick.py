@@ -13,7 +13,7 @@ inputs: vo_inputs.py output, or the site's equivalent: [{sid, headline, date, pl
 out: out_dir/<sid>/edit.json, sheet.jpg (+ preview.mp4) and out_dir/timing.json. A cut is a video shot {video, start, end}
      or one of our own pictures {image, url, page} (shown as a still for `secs`).
 """
-import argparse, base64, datetime as dt, json, math, os, pathlib, re, subprocess, sys, time, urllib.request
+import argparse, base64, datetime as dt, json, math, os, pathlib, re, signal, subprocess, sys, threading, time, urllib.request
 
 import cv2
 import numpy as np
@@ -21,6 +21,13 @@ import numpy as np
 HOME = pathlib.Path.home()
 CACHE = pathlib.Path(os.environ.get("VO_CACHE", HOME / "vo_check/cache"))
 YTDLP = os.environ.get("VO_YTDLP", str(HOME / "anchor-studio/repos/social_verifier/ytdlp_node.sh"))
+
+# one download stuck this long is given up (a dead link; --socket-timeout ends a silent one sooner). Must stay below the
+# watchdog's quiet limit (RIGVIDEO_STALL_MIN, 25 min), so the step itself gives up on it first.
+DL_TIMEOUT = int(os.environ.get("RIGVIDEO_DL_TIMEOUT", "900"))
+# how long a vision-model outage is waited out (a restart / model reload) before the check gives up; the night
+# retries the step once more 10 min later
+VLM_OUTAGE = int(os.environ.get("VO_VLM_OUTAGE", "900"))
 FFMPEG = os.environ.get("VO_FFMPEG", str(HOME / "anchor-studio/repos/ffmpeg-shared/current/bin/ffmpeg"))
 VLM = [u for u in os.environ.get("VO_VLM", "http://100.72.225.89:11620/v1,http://100.95.0.11:11610/v1").split(",") if u]
 SIGLIP = "google/siglip2-so400m-patch14-384"
@@ -51,14 +58,40 @@ NAME_BOOST = 0.04           # rank bonus per name in the beat (person, place, sh
 
 # ---------------------------------------------------------------- 1 gate
 
+def run_group(cmd, timeout):
+    """The download in its own process group, output captured: a timeout kills the whole group (the ytdlp_node.sh
+    wrapper's yt-dlp too). A leftover yt-dlp holding this script's stdout kept the worker waiting until 07:00 on a check
+    that had finished at 02:53 (2026-12-03)."""
+    p = subprocess.Popen([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                         start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+        raise
+    finally:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)                     # nothing of it outlives it
+        except (ProcessLookupError, PermissionError):
+            pass
+    if p.returncode:
+        raise subprocess.CalledProcessError(p.returncode, cmd, out, err[-500:])
+    return out
+
+
 def download(vid):
+    """The 480p copy, once. Never a live stream, never a video longer than MAX_VIDEO_S or of unknown length (yt-dlp's
+    own filter: the search's length can be missing). A connection with no data for 30 s fails the download."""
     f = CACHE / f"{vid}.mp4"
     if not f.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
-        subprocess.run([YTDLP, "-q", "--no-warnings", "--no-playlist", "-f",
-                        "bv*[height<=480][vcodec^=avc1]+ba/b[height<=480][vcodec^=avc1]/bv*[height<=480]+ba/b[height<=480]",
-                        "--merge-output-format", "mp4", "--write-info-json", "-o", str(f), f"https://www.youtube.com/watch?v={vid}"],
-                       check=True, timeout=900)
+        run_group([YTDLP, "-q", "--no-warnings", "--no-playlist", "--socket-timeout", "30",
+                   "--match-filter", f"!is_live & duration <= {MAX_VIDEO_S}", "-f",
+                   "bv*[height<=480][vcodec^=avc1]+ba/b[height<=480][vcodec^=avc1]/bv*[height<=480]+ba/b[height<=480]",
+                   "--merge-output-format", "mp4", "--write-info-json", "-o", str(f), f"https://www.youtube.com/watch?v={vid}"], DL_TIMEOUT)
+        if not f.exists():
+            raise RuntimeError("not downloaded: live, or its length is unknown or over the limit")
     return f
 
 
@@ -90,7 +123,9 @@ def shots_of(path, sample_fps=6):
         cuts = [0] + [j for j in range(1, len(hists)) if cv2.compareHist(hists[j - 1], hists[j], cv2.HISTCMP_CORREL) < 0.55] + [len(times)]
         shots = [{"start": round(times[a], 2), "end": round(times[b - 1] + step / fps, 2)}
                  for a, b in zip(cuts, cuts[1:]) if b - a >= 2 and times[b - 1] + step / fps - times[a] >= MIN_SHOT_S]
-        cache.write_text(json.dumps(shots))
+        tmp = cache.with_suffix(".tmp")                           # a kill mid-write must not leave a broken cache
+        tmp.write_text(json.dumps(shots))
+        os.replace(tmp, cache)
     return shots
 
 
@@ -252,16 +287,53 @@ def vlm(content, max_tokens=1500):
     """OpenAI-style chat call with interleaved text and images; the first server that answers wins (t7, then t8)."""
     body = json.dumps({"model": "vlm", "temperature": 0, "max_tokens": max_tokens, "response_format": {"type": "json_object"},
                        "messages": [{"role": "user", "content": content}]}).encode()
-    err = None
-    for url in VLM:
+    err, t0, wait = None, time.time(), 15
+    while True:                                                # a server restarting or reloading (minutes): ride it out
+        down = 0
+        for url in VLM:
+            try:
+                req = urllib.request.Request(f"{url}/chat/completions", body, {"Content-Type": "application/json"})
+                raw = waiting(lambda: urllib.request.urlopen(req, timeout=600).read(), f"the vision model at {url}")
+            except Exception as e:                             # this server is down or busy: try the next
+                err = e
+                print("vision server failed:", url, e, flush=True)
+                down += 1
+                continue
+            try:
+                d = json.loads(raw)
+                return json.loads(d["choices"][0]["message"]["content"] or "{}")
+            except (ValueError, KeyError, IndexError, TypeError) as e:   # it answered, badly: the next server, no waiting
+                err = e
+                print("vision server failed:", url, e, flush=True)
+        if down < len(VLM):                                     # every server that was up answered badly: not an outage
+            raise RuntimeError(f"the vision model gave no usable answer: {err}")
+        if time.time() - t0 > VLM_OUTAGE:
+            raise RuntimeError(f"no vision server answered for {VLM_OUTAGE // 60} min: {err}")
+        print(f"  no vision server answers; trying again in {wait} s ({(time.time() - t0) / 60:.0f} min so far)", flush=True)
+        time.sleep(wait)
+        wait = min(60, wait * 2)
+
+
+def waiting(fn, what, every=60):
+    """fn() in a thread; while it runs, a line each `every` s says what this waits on (the night watchdog sees a quiet
+    process as stuck; waiting on a model that is working is not stuck)."""
+    box = {}
+
+    def call():
         try:
-            req = urllib.request.Request(f"{url}/chat/completions", body, {"Content-Type": "application/json"})
-            d = json.loads(urllib.request.urlopen(req, timeout=600).read())
-            return json.loads(d["choices"][0]["message"]["content"] or "{}")
-        except Exception as e:                                 # this server is down or busy: try the next
-            err = e
-            print("vision server failed:", url, e, flush=True)
-    raise RuntimeError(f"no vision server answered: {err}")
+            box["v"] = fn()
+        except BaseException as e:                             # handed back to the caller
+            box["e"] = e
+    t = threading.Thread(target=call, daemon=True)
+    t.start()
+    t0 = time.time()
+    while t.is_alive():
+        t.join(every)
+        if t.is_alive():
+            print(f"  waiting for {what}: {time.time() - t0:.0f} s", flush=True)
+    if "e" in box:
+        raise box["e"]
+    return box["v"]
 
 
 PICK = """You are a senior news video editor cutting a voice-over-only news video from footage other channels already

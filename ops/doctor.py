@@ -65,6 +65,13 @@ r = sh("ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-i", str(HOME /
        "test -x rigvideo/llm/gpu.sh && test -x anchor-studio/repos/chatterbox/.venv/bin/python && echo ready")
 check("t3 writer + voice box reachable", r.stdout.strip() == "ready", (r.stderr or r.stdout).strip()[:100])
 
+# what the render needs that is not in git (the night sim found a fresh checkout without them fails every render)
+APP = HOME / "anchor-studio/studio-app"
+for rel in ("anchor_registry/voices", "anchor_registry/videos", "anchor_registry/qc_refs", "bg_options", "DNL Outro.mp4",
+            "lt_remotion/node_modules"):
+    f = APP / rel
+    check(f"render asset {rel}", f.is_file() or f.is_dir() and any(f.iterdir()), "" if f.exists() else "missing")
+
 free = shutil.disk_usage(DATA).free / 1e9
 check("t7 data disk free", free > 40, f"{free:.0f} GB")
 # the 9:16 converter's OCR: onnxruntime-gpu 1.23.2 (CUDA 12, as torch cu128). 1.32 needs CUDA 13 libraries t7 does not

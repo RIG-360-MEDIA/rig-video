@@ -1,0 +1,6 @@
+#!/bin/bash
+# Fake scp: host:path -> path (the voice box is $SIM/t3 on this machine).
+args=(); while [ $# -gt 0 ]; do case "$1" in -o|-i|-P|-F) shift 2;; -*) shift;; *) args+=("${1#*@*:}"); shift;; esac; done
+n=${#args[@]}; dst="${args[$((n-1))]}"
+[ "$("$SIM_PY" -c 'import json,os;print(json.load(open(os.environ["SIM"]+"/faults.json")).get("t3",{}).get("down",""))' 2>/dev/null)" = True ] && { sleep 2; exit 255; }
+for s in "${args[@]:0:$((n-1))}"; do cp -r "$s" "$dst" || exit 1; done

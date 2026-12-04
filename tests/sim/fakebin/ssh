@@ -1,0 +1,10 @@
+#!/bin/bash
+# Fake ssh to the voice box: runs the command here, in $SIM/t3 as the remote home. $SIM/faults.json "t3":
+# {"down": true} = no route (exit 255), {"hang": true} = never answers.
+args=(); while [ $# -gt 0 ]; do case "$1" in -o|-i|-p|-F|-l) shift 2;; -*) shift;; *) args+=("$1"); shift;; esac; done
+cmd="${args[*]:1}"
+down=$("$SIM_PY" -c 'import json,os,sys;f=json.load(open(os.environ["SIM"]+"/faults.json")).get("t3",{});print("hang" if f.get("hang") else "down" if f.get("down") else "")' 2>/dev/null)
+[ "$down" = down ] && { sleep 2; echo "ssh: connect to host t3 port 22: Connection timed out" >&2; exit 255; }
+[ "$down" = hang ] && { while true; do sleep 3600; done; }
+cmd="${cmd//\~\//$SIM/t3/}"
+cd "$SIM/t3" && HOME="$SIM/t3" exec bash -c "$cmd"

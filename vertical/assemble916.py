@@ -10,13 +10,17 @@ title card, quote cards. One final encode.
 Files are named by the cut (video, start, length, kind), so a rebuild after an edit only makes the changed cuts.
 When YouTube refuses the download (bot check on a shared IP), the checker's own <=480p copy is used and counted as low.
 Prints PROGRESS k/n and STAGE <what>."""
-import json, os, pathlib, subprocess, sys, time
+import json, os, pathlib, signal, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gfx916, sound916
 H = pathlib.Path.home()
 ist = lambda: time.strftime("%H:%M:%S", time.gmtime(time.time() + 19800))   # IST, like the worker's log (t7's clock is UTC)
 FF = str(H / "anchor-studio/repos/ffmpeg-shared/current/bin/ffmpeg")
 YT = os.environ.get("VO_YTDLP", str(H / "anchor-studio/repos/social_verifier/ytdlp_node.sh"))
+
+# one download stuck this long is given up (a dead link; --socket-timeout ends a silent one sooner). Must stay below the
+# watchdog's quiet limit (RIGVIDEO_STALL_MIN, 25 min), so the step itself gives up on it first.
+DL_TIMEOUT = int(os.environ.get("RIGVIDEO_DL_TIMEOUT", "900"))
 PY, V = str(H / "anchor-studio/vertical/.venv/bin/python"), str(H / "anchor-studio/vertical") + "/"
 CACHE = pathlib.Path(os.environ.get("VO_CACHE", H / "vo_check" / "cache"))
 FMT = "bv*[height<=1080][vcodec^=avc1]/bv*[height<=1080]/b[height<=1080]"
@@ -27,6 +31,26 @@ def run(*a, **k):
     return subprocess.run([str(x) for x in a], check=True, **k)
 
 
+def run_group(*a, timeout):
+    """A download in its own process group, output captured. subprocess.run(timeout, capture_output) kills only the
+    ytdlp_node.sh wrapper, then waits for the pipe that its yt-dlp still holds: forever (2026-12-03)."""
+    p = subprocess.Popen([str(x) for x in a], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                         start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+        raise
+    finally:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    if p.returncode:
+        raise subprocess.CalledProcessError(p.returncode, a, out, err)
+
+
 def download(c, raw):
     """(file, offset of its first frame in the source video, full quality?)"""
     st, meta = c["src"]["start"], raw.with_suffix(".json")
@@ -35,9 +59,10 @@ def download(c, raw):
     a = max(0.0, st - MARGIN)
     for _ in range(2):                      # a stall is ended by the socket timeout / overall limit and tried again
         try:
-            run(YT, "-q", "--no-warnings", "--socket-timeout", "30", "-f", FMT, "--merge-output-format", "mp4",
-                "--force-keyframes-at-cuts", "--download-sections", f"*{a:.2f}-{st + c['secs'] + MARGIN:.2f}",
-                "-o", raw, f"https://www.youtube.com/watch?v={c['src']['youtubeId']}", timeout=600, capture_output=True)
+            run_group(YT, "-q", "--no-warnings", "--socket-timeout", "30", "--match-filter", "!is_live", "-f", FMT,
+                      "--merge-output-format", "mp4", "--force-keyframes-at-cuts",
+                      "--download-sections", f"*{a:.2f}-{st + c['secs'] + MARGIN:.2f}",
+                      "-o", raw, f"https://www.youtube.com/watch?v={c['src']['youtubeId']}", timeout=DL_TIMEOUT)
             if raw.exists():
                 meta.write_text(json.dumps({"a": a}))
                 return raw, a, True
@@ -126,9 +151,15 @@ def build(pd, out, pj=None):
                 src = out / f"xsrc_{x}.mp4"
                 run(FF, "-v", "error", "-y", "-ss", f"{c['start'] - c['pre'] - c['a']:.3f}", "-t", f"{c['len']:.3f}", "-i", c["raw"],
                     "-an", "-c:v", "libx264", "-crf", "14", "-preset", "medium", src)
-                run(PY, V + "vconv.py", src, c["vx"], *(["--fit"] if c["how"].startswith("whole") else []), capture_output=True, text=True)
+                part = c["vx"].with_name("part_" + c["vx"].name)   # a kill mid-convert must not leave a half file that exists()
+                run(PY, V + "vconv.py", src, part, *(["--fit"] if c["how"].startswith("whole") else []), capture_output=True, text=True)
+                os.replace(part, c["vx"])
     print(f"PROGRESS {n - 2}/{n}\nSTAGE Making the sound\n" + ist() + " making the sound", flush=True)
-    fx = sound916.foley(out, [(c["vx"], c["prompt"]) for c in cuts if c["loud"] >= 0])
+    try:
+        fx = sound916.foley(out, [(c["vx"], c["prompt"]) for c in cuts if c["loud"] >= 0])
+    except Exception as e:                  # the foley model failing must not cost the video: it goes out with voice only
+        print(ist(), "foley failed, video without scene sound:", repr(e)[:300], flush=True)
+        fx = {}
     for c in cuts:
         c["fx"] = fx.get(c["vx"]) if c["loud"] >= 0 else None
     print(f"PROGRESS {n - 1}/{n}\nSTAGE Mixing and captions\n" + ist() + " mixing and captions", flush=True)

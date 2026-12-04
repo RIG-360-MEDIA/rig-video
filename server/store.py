@@ -27,7 +27,13 @@ WORKSPACES = {"dnl": {"id": "dnl", "name": "DNL", "kind": "dnl", "picksFeed": Tr
 
 
 def now():
-    return dt.datetime.now(IST)
+    t = dt.datetime.now(IST)
+    if os.environ.get("RIGVIDEO_CLOCK_FILE"):                       # the simulation's clock (tests/sim): seconds to add
+        try:
+            t += dt.timedelta(seconds=float(pathlib.Path(os.environ["RIGVIDEO_CLOCK_FILE"]).read_text()))
+        except (OSError, ValueError):
+            pass
+    return t
 
 
 def stamp():
@@ -87,9 +93,32 @@ def job(pid, kind, **fields):
     return update(pid, f)
 
 
+@contextlib.contextmanager
+def search_turn():
+    """The shared machine lock for footage searches, clip checks, final videos, keyword searches and cuts (many at
+    once). A render waiting for the machine goes first: it holds the gate, so new holders wait at the gate until the
+    render has had its turn. flock has no queue: without the gate a steady stream of searches and checks kept the FSB
+    render out from 00:02 to 07:00 (2026-12-03). Every wait here is a lock wait the kernel shows (wchan), which is how
+    the API's watchdog tells waiting from stuck."""
+    with _lock(DATA / "gate.lock", shared=True):                   # held only to get in, never while working
+        held = _lock(DATA / "search.lock", shared=True)
+        held.__enter__()
+    try:
+        yield
+    finally:
+        held.__exit__(None, None, None)
+
+
+@contextlib.contextmanager
+def render_turn():
+    """The machine for a render, alone: takes the gate (new work waits), then waits for the work already in."""
+    with _lock(DATA / "gate.lock"), _lock(DATA / "search.lock"):
+        yield
+
+
 # ---------------------------------------------------------------- trijya-3's GPU: the script model and the voice model take turns
 
-T3 = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-i", os.environ.get("ANCHOR_VOICE_KEY", str(HOME / ".ssh" / "to_trijya3")),
+T3 = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4", "-i", os.environ.get("ANCHOR_VOICE_KEY", str(HOME / ".ssh" / "to_trijya3")),
       os.environ.get("ANCHOR_VOICE_HOST", "trijya-3@100.99.155.88")]
 
 

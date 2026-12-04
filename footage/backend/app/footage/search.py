@@ -1,3 +1,4 @@
+import asyncio
 import html
 import re
 import json
@@ -6,6 +7,7 @@ import subprocess
 
 import httpx
 
+from app.core.proc import run_group
 from app.core.config import settings
 from app.search import youtube
 
@@ -52,7 +54,7 @@ async def search_videos(query: str, limit: int) -> list[dict]:
             ]
         except Exception as e:
             logger.warning("YouTube API search failed for %r, falling back to yt-dlp: %s", query, e)
-    return _ytdlp_search(query, limit, after)
+    return await asyncio.to_thread(_ytdlp_search, query, limit, after)   # blocking: off the event loop
 
 
 # YouTube results-page upload-date filters (the "sp" parameter): this week, this month, this year
@@ -68,7 +70,7 @@ def _ytdlp_search(query: str, limit: int, after: str | None = None) -> list[dict
         sp = next((code for days, code in _SP if age <= days), None)
         if sp:
             target = f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(query)}&sp={sp}"
-    result = subprocess.run(
+    result = run_group(
         [settings.ytdlp_bin, "--flat-playlist", "-J", "--no-warnings", "--playlist-end", str(limit), target],
         capture_output=True, text=True, timeout=60,
     )
