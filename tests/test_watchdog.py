@@ -207,3 +207,22 @@ def test_a_resumed_render_frees_its_comfyui_first(spawned, monkeypatch):
     store.update(p["id"], lambda q: q.update(render={"state": "rendering"}))
     store.job(p["id"], "render", state="running", os_pid=999999999)
     assert api.resume(store.read(p["id"]), "render", {"state": "running"}) and ended == [p["id"]]
+
+
+def test_a_footage_search_that_moves_says_so_in_its_log(monkeypatch):
+    """2026-12-04 sim: a slow search (backend waiting on YouTube, no CPU here) was killed as stuck: poll saw the
+    progress but wrote nothing the watchdog looks at."""
+    clock, said = [0.0], []
+    monkeypatch.setattr(worker.time, "time", lambda: clock[0])
+    monkeypatch.setattr(worker.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    monkeypatch.setattr(worker, "log", said.append)
+    monkeypatch.setattr(worker, "blocked_check", lambda c, svp: None)
+    n = {"i": 0}
+
+    class C:
+        def get(self, url):
+            n["i"] += 1
+            kw = {"id": "k", "status": "searching", "progress": "", "videos": [{"analyzed": True}] * (n["i"] // 5)}
+            return type("R", (), {"json": lambda self: {"segments": [{"keywords": [kw]}], "status": "x", "clips": []}})()
+    worker.poll(C(), "sv", lambda x: n["i"] > 100, every=8)        # ~13 min of a video every 40 s
+    assert len(said) >= 10 and all("moving" in x for x in said)

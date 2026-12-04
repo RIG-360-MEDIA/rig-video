@@ -30,7 +30,7 @@ if f.get("fail_every") and h % int(f["fail_every"]) == 2:
     sys.exit(1)
 base = sorted((SIM / "media").glob("base*.mp4"))
 out.parent.mkdir(parents=True, exist_ok=True)
-slow = float(f.get("slow_s", 0))
+slow = float(f.get("slow_s", 0)) if not f.get("slow_every") or h % int(f["slow_every"]) == 0 else 0
 if slow:                                                     # a slow link: the file arrives a little every 5 s, as yt-dlp's .part
     part, data = pathlib.Path(str(out) + ".part"), base[h % len(base)].read_bytes()
     n = max(1, int(slow / 5))

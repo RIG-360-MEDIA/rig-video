@@ -636,8 +636,9 @@ def progress_of(svp):
 
 def poll(c, svp_id, done, on=None, every=8, most=3600):
     """Wait for the footage backend. Gives up only after `most` seconds WITHOUT progress (2026-11-25: six daily stories
-    at once with YouTube refusing captions took well over an hour, while still moving)."""
-    t0, last = time.time(), None
+    at once with YouTube refusing captions took well over an hour, while still moving). Progress is logged (at most once
+    a minute) so the API's watchdog sees the search moving while the backend only waits on YouTube (2026-12-04 sim)."""
+    t0, last, said = time.time(), None, 0.0
     while True:
         try:
             svp = c.get(f"{SVB}/footage/projects/{svp_id}").json()
@@ -652,6 +653,9 @@ def poll(c, svp_id, done, on=None, every=8, most=3600):
             now = progress_of(svp)
             if now != last:
                 t0, last = time.time(), now
+                if t0 - said >= 60:
+                    said = t0
+                    log(f"footage search moving: {sum(n for _, _, n in now[0])} videos judged")
         if time.time() - t0 > most:
             raise Say("The footage search made no progress for an hour and was stopped.")
         time.sleep(every)

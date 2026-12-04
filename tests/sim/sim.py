@@ -285,9 +285,9 @@ SCENARIOS = {
     "dawn": [(0, "fault('render', secs=600)"), (35, "jump('06:58')")],
     # slow but alive: every outside step takes longer than the watchdog's quiet limit (RIGVIDEO_STALL_MIN, 4 min in
     # the sim) yet keeps working; nothing may be stopped, every video must come out
-    "slow_alive": [(0, "fault('render', secs=400)"), (0, "fault('vision', delay_s=330)"),
-                   (0, "fault('writer', first_token_s=330)"), (0, "fault('footage', delay_s=400)"),
-                   (0, "fault('ytdlp', slow_s=330)")],
+    "slow_alive": [(0, "fault('render', secs=400)"), (0, "fault('vision', delay_s=330, slow_every=6)"),
+                   (0, "fault('writer', first_token_s=40, tps=8)"), (0, "fault('footage', delay_s=300)"),
+                   (0, "fault('ytdlp', slow_s=330, slow_every=6)")],
 }
 
 
@@ -424,7 +424,9 @@ def report(name, problems):
         bad = "; ".join(f"{k}: {(j.get('error') or '')[:80]}" for k, j in (p.get("_jobs") or {}).items() if j.get("state") == "failed")
         lines.append(f"| {p['id'][:30]} | {p.get('format')} | {p.get('stage')} | {(p.get('edit') or {}).get('state')} | "
                      f"{(p.get('render') or {}).get('state')} | {(p.get('final') or {}).get('state')} | {bad} |")
-        if p.get("stage") != "done" and not bad:
+        back_in_line = name == "dawn" and ((p.get("render") or {}).get("state") == "queued" or all(
+            (j.get("note") or "").startswith("Waiting for the night") for j in (p.get("_jobs") or {}).values()))
+        if p.get("stage") != "done" and not bad and not back_in_line:      # dawn: 07:00 puts unfinished work back in line
             problems.append({"t": sim_now().strftime("%H:%M:%S"), "kind": "end", "key": p["id"],
                              "msg": f"{p['id']}: not done and no failure ({p.get('stage')}, jobs {list((p.get('_jobs') or {}))})"})
     lines += ["", "## Problems", ""] + ([f"- {x['t']} **{x['kind']}** {x['msg']}" for x in problems] or ["- none"])

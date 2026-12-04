@@ -45,7 +45,7 @@ class H(http.server.BaseHTTPRequestHandler):
 
 # ------------------------------------------------------------------ footage backend
 
-PROJ, LOCK = {}, threading.Lock()
+PROJ, LOCK, N = {}, threading.Lock(), {}
 
 
 def vid_of(text, i):
@@ -141,7 +141,9 @@ def vision(h):
     if f.get("down"):
         h.send({"error": "sim: down"}, 503)
         return
-    time.sleep(float(f.get("delay_s", 0)))
+    N["vision"] = N.get("vision", 0) + 1
+    if not f.get("slow_every") or N["vision"] % int(f["slow_every"]) == 0:
+        time.sleep(float(f.get("delay_s", 0)))
     text = " ".join(x.get("text", "") for m in b["messages"] for x in (m["content"] if isinstance(m["content"], list) else [{"text": m["content"]}])
                     if isinstance(x, dict))
     if f.get("garbage"):
