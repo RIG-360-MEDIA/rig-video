@@ -103,17 +103,168 @@ def spawn(pid, job, *args):
         j = (store.read(pid).get("_jobs") or {}).get(job) or {}
         if pr and pr.poll() is None or j.get("state") == "running" and alive(j.get("os_pid")):
             return                                                  # already running: it picks up the new work itself
-        store.job(pid, job, state="running", progress=0.0, note="Starting", error=None, args=list(args), night=None)
         logf = open(store.pdir(pid) / "log.txt", "a")
         logf.write(f"\n===== {store.stamp()} {job} {' '.join(args)}\n")
         logf.flush()
         RUNNING[(pid, job)] = subprocess.Popen([TOOLS_PY, str(HERE / "worker.py"), job, pid, *args], stdout=logf,
-                                               stderr=subprocess.STDOUT, cwd=HERE, start_new_session=True)
-        store.job(pid, job, os_pid=RUNNING[(pid, job)].pid)
+                                               stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=HERE, start_new_session=True)
+        store.job(pid, job, state="running", progress=0.0, note="Starting", error=None, args=list(args), night=None,
+                  os_pid=RUNNING[(pid, job)].pid)         # one write, with the live pid (a stale one got a second copy started)
 
 
 def alive(os_pid):
-    return bool(os_pid) and os.path.exists(f"/proc/{os_pid}")
+    """A job's process lives: the pid exists and is still one of our workers (after a reboot a pid can be anyone's)."""
+    try:
+        return bool(os_pid) and b"worker.py" in pathlib.Path(f"/proc/{os_pid}/cmdline").read_bytes()
+    except OSError:
+        return False
+
+
+def _procs():
+    """{pid: (ppid, pgid, cpu ticks, wchan, bytes written to disk)} of every process we can see."""
+    out = {}
+    for d in pathlib.Path("/proc").glob("[0-9]*"):
+        try:
+            st = (d / "stat").read_text().rsplit(")", 1)[1].split()
+            try:                                                # a download: little CPU, no output (-q), but its file grows
+                io = int(next(x for x in (d / "io").read_text().splitlines() if x.startswith("write_bytes")).split()[1])
+            except (OSError, StopIteration, ValueError):
+                io = 0
+            out[int(d.name)] = (int(st[1]), int(st[2]), int(st[11]) + int(st[12]), (d / "wchan").read_text(), io)
+        except (OSError, IndexError, ValueError):
+            pass
+    return out
+
+
+def tree(os_pid, ps=None):
+    """A job's processes: the worker, everything under it, and everything still in their process groups (a helper's
+    leftovers are reparented away from it but keep its group)."""
+    ps = ps or _procs()
+    kids = {}
+    for pid, (ppid, *_) in ps.items():
+        kids.setdefault(ppid, []).append(pid)
+    seen, todo = set(), [os_pid]
+    while todo:
+        x = todo.pop()
+        if x in seen or x not in ps:
+            continue
+        seen.add(x)
+        todo += kids.get(x, [])
+    groups = {ps[x][1] for x in seen}
+    return seen | {pid for pid, v in ps.items() if v[1] in groups and v[1] > 1}
+
+
+def kill_tree(os_pid):
+    """Stop a job with everything it started (each helper runs in its own process group: worker.run)."""
+    for pid in tree(os_pid):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
+def end_render(p):
+    """After a render is stopped: its ComfyUI goes, and the GPU tenants it paused come back now (not 5 h later)."""
+    subprocess.run(["pkill", "-9", "-f", os.environ.get("RIGVIDEO_COMFY_MATCH", "[m]ain.py --listen 0.0.0.0 --port 8199")])   # ours only
+    for rec in (store.pdir(p["id"]) / "render").rglob("paused.json"):
+        subprocess.run([TOOLS_PY, str(APPDIR / "pipeline/orchestrator/gpu.py"), "restore", str(rec)])
+
+
+# ------------------------------------------------------------------ the watchdog: a job is stuck when NOTHING moves
+
+STALL_MIN = float(os.environ.get("RIGVIDEO_STALL_MIN", "25"))      # this long with nothing moving = stuck
+CPU_S = 0.5                                                        # CPU seconds a minute that count as work (polling is ~0.05)
+IO_B = 256 * 1024                                                  # bytes a minute written to disk that count as work (a download)
+COMFY = os.environ.get("RIGVIDEO_COMFY_MATCH", "[m]ain.py --listen 0.0.0.0 --port 8199").replace("[m]", "m")
+WATCH = {}                                                          # (story, job, os pid) -> {cpu, log, seen, t, quiet}
+
+
+def related(job):
+    """The service a step waits on, as it shows in `ps`: while it works, the step is not stuck."""
+    return {"render": COMFY, "check": "--alias vlm"}.get(job) or (FOOTAGE_BACKEND.replace(b"\0", b" ").decode()
+                                                                 if job in ("search", "keyword", "cut", "final") else "")
+
+
+def _cmd(pid):
+    try:
+        return pathlib.Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
+    except OSError:
+        return ""
+
+
+def waiting(mine, ps):
+    """Waiting its turn (the machine, the check lock, t3's GPU, the voices): blocked on a lock, as the kernel shows it,
+    so the holder is judged, not the one in line. Never from the job's note: a note can be stale (2026-12-04 sim: a
+    check that had the lock still said "Waiting its turn")."""
+    return any("lock" in ps[x][3] for x in mine if x in ps)
+
+
+def watchdog(now=None):
+    """Every minute, for each job at work (past the night gate, or a render): is anything moving? Its own processes'
+    CPU, its log, its progress in project.json, the service it waits on (ComfyUI, the footage backend, the vision
+    model); or it is waiting its turn. STALL_MIN minutes with none of that = stuck: everything it started is stopped
+    and it is started again once; stuck again = failed, with the reason. No clock decides alone: a slow job that keeps
+    moving runs as long as it needs (user 2026-12-04)."""
+    now = now or time.time()
+    ps, tick = _procs(), os.sysconf("SC_CLK_TCK")
+    live = set()
+    for p in store.all_projects():
+        for job, j in (p.get("_jobs") or {}).items():
+            if j.get("state") != "running" or not alive(j.get("os_pid")) or not (job == "render" or j.get("night")):
+                continue
+            key = (p["id"], job, j["os_pid"])
+            live.add(key)
+            mine = tree(j["os_pid"], ps)
+            pat = related(job)
+            cpu = sum(ps[x][2] for x in mine if x in ps) + (sum(v[2] for x, v in ps.items() if pat and pat in _cmd(x)) if pat else 0)
+            io = sum(ps[x][4] for x in mine if x in ps)
+            try:
+                logn = (store.pdir(p["id"]) / "log.txt").stat().st_size
+            except OSError:
+                logn = 0
+            seen = json.dumps([j, p.get("render") if job == "render" else None, p.get("final") if job == "final" else None], sort_keys=True)
+            w = WATCH.get(key)
+            mins = max(1.0, (now - w["t"]) / 60) if w else 1.0
+            if w is None or waiting(mine, ps) or logn != w["log"] or seen != w["seen"] \
+                    or (cpu - w["cpu"]) / tick >= CPU_S * mins or io - w["io"] >= IO_B * mins:
+                WATCH[key] = {"cpu": cpu, "io": io, "log": logn, "seen": seen, "t": now, "quiet": now}
+                continue
+            w.update(cpu=cpu, io=io, t=now)
+            if now - w["quiet"] < STALL_MIN * 60:
+                continue
+            WATCH.pop(key, None)
+            stuck(p, job, j, f"No progress for {STALL_MIN:.0f} min ({(j.get('note') or 'at work')[:80]})")
+    for k in list(WATCH):
+        if k not in live:
+            WATCH.pop(k)
+
+
+def stuck(p, job, j, why):
+    """A job that stopped moving: stopped with everything it started; once more, then failed with the reason."""
+    print(f"watchdog: {p['id']} {job}: {why}", flush=True)
+    with open(store.pdir(p["id"]) / "log.txt", "a") as f:
+        f.write(f"[{store.now():%H:%M:%S}] watchdog: {why}; stopped" + (" and started again\n" if not j.get("stalls") else "\n"))
+    with LOCK:
+        pr = RUNNING.pop((p["id"], job), None)
+    kill_tree(j["os_pid"])
+    if pr:
+        pr.wait(30)
+    if job == "render":
+        end_render(p)
+    if j.get("stalls"):
+        msg = f"{why}. Stopped twice; it needs a look."
+        store.job(p["id"], job, state="failed", error=msg, note=msg, failedAt=store.stamp())
+        if job == "render":
+            store.update(p["id"], lambda q: (q["render"].update(state="failed", heldReason=msg), q.update(stage="review")))
+        if job == "final":
+            store.update(p["id"], lambda q: q.setdefault("final", {}).update(state="failed", note=msg))
+        return
+    if job == "render":
+        store.job(p["id"], job, state=None)
+        store.update(p["id"], lambda q: q["render"].update(state="queued", percent=0, stalls=1))
+    else:
+        spawn(p["id"], job, *j.get("args", []))
+        store.job(p["id"], job, stalls=1)
 
 
 def queue():
@@ -133,16 +284,17 @@ def resume(p, job, j):
         return False
     print(f"resume {p['id']} {job} ({n + 1}/{AUTO_RESUME})", flush=True)
     if job == "render":
+        end_render(p)                                               # its ComfyUI outlived it: free the GPU, tenants back
         store.job(p["id"], job, state=None)
         store.update(p["id"], lambda q: q["render"].update(state="queued", resumes=n + 1))
     else:
-        spawn(p["id"], job, *(["again"] if job == "final" else []))
+        spawn(p["id"], job, *(["again"] if job == "final" else j.get("args", [])))
         store.job(p["id"], job, resumes=n + 1)
     return True
 
 
 NIGHT_JOBS = ("write", "voice", "search", "check", "final")          # worker.NIGHT's jobs; a render is the queue's
-FOOTAGE_BACKEND = "\0".join(["app.main:app", "--host", "127.0.0.1", "--port", "8787"]).encode()   # t7's footage search (speech-to-text on the GPU)
+FOOTAGE_BACKEND = "\0".join(["app.main:app", "--host", "127.0.0.1", "--port", os.environ.get("RIGVIDEO_FOOTAGE_PORT", "8787")]).encode()   # t7's footage search (speech-to-text on the GPU)
 
 
 def stop_by_day():
@@ -160,10 +312,7 @@ def stop_by_day():
             print(f"07:00: stopping {p['id']} {job}", flush=True)
             with LOCK:
                 pr = RUNNING.pop((p["id"], job), None)
-            try:
-                os.killpg(j["os_pid"], signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            kill_tree(j["os_pid"])                              # the worker and every helper group it started
             if pr:
                 pr.wait(30)                                     # reaped, so spawn() sees it gone
             for _ in range(20):                                 # one another job started is reaped by init
@@ -171,9 +320,7 @@ def stop_by_day():
                     break
                 time.sleep(0.5)
             if job == "render":
-                subprocess.run(["pkill", "-9", "-f", "[m]ain.py --listen 0.0.0.0 --port 8199"])   # ours only: the bare pattern also kills rig-grow (:8189)
-                for rec in (store.pdir(p["id"]) / "render").rglob("paused.json"):
-                    subprocess.run([TOOLS_PY, str(store.HOME / "anchor-studio/studio-app/pipeline/orchestrator/gpu.py"), "restore", str(rec)])
+                end_render(p)
                 store.job(p["id"], job, state=None)
                 store.update(p["id"], lambda q: (q["render"].update(state="queued", percent=0),
                                                  q.get("final") and q["final"].update(progress=0, note="Waiting for the night run (00:00-07:00 IST)")))
@@ -182,7 +329,9 @@ def stop_by_day():
     for c in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
         try:
             if FOOTAGE_BACKEND in c.read_bytes():
-                os.kill(int(c.parent.name), signal.SIGTERM)
+                pid = int(c.parent.name)
+                for x in tree(pid):                             # its speech-to-text and yt-dlp children too, at once
+                    os.kill(x, signal.SIGKILL)
                 print("07:00: stopped the footage backend", flush=True)
         except (OSError, ValueError):
             pass
@@ -217,10 +366,11 @@ def monitor():
             if not store.in_window() and time.time() - getattr(monitor, "day_t", 0) > 60:
                 monitor.day_t = time.time()
                 stop_by_day()
-            q = queue()
-            if q and q[0]["render"]["state"] == "queued" and not any(k[1] == "render" for k in RUNNING) and store.in_render_window():
-                store.update(q[0]["id"], lambda x: x["render"].update(state="rendering"))
-                spawn(q[0]["id"], "render")
+            if time.time() - getattr(monitor, "dog_t", 0) > 60:
+                monitor.dog_t = time.time()
+                watchdog()
+                retry_daily()
+            start_render()
             today = store.DATA / "selection" / f"{store.now():%Y-%m-%d}.json"
             sel = getattr(monitor, "sel", None)                    # today's DNL picks: once a day, a retry each 30 min
             if os.environ.get("RIGVIDEO_NO_SELECTION") != "1" and not today.exists() and (sel is None or sel.poll() is not None and time.time() - monitor.sel_t > 1800):
@@ -233,6 +383,56 @@ def monitor():
         except Exception as e:                                     # keep the loop alive; the next tick retries
             print("monitor:", repr(e), flush=True)
         time.sleep(4)
+
+
+LAST_ANCHOR = dt.time.fromisoformat(os.environ.get("RIGVIDEO_LAST_ANCHOR_START", "06:00"))   # an anchor render takes ~40 min
+
+
+def start_render():
+    """The next render, when none is at work: a story marked rendering whose render job is gone goes back to waiting
+    (spawn failed, or the API restarted between the two); an anchor render does not start after LAST_ANCHOR (it would
+    be stopped at 07:00 and thrown away), a VO-only final still can."""
+    q = queue()
+    if any(k[1] == "render" for k in RUNNING):
+        return
+    for x in q:
+        j = (x.get("_jobs") or {}).get("render") or {}
+        if x["render"]["state"] in ("rendering", "assembling") and not (j.get("state") == "running" and alive(j.get("os_pid"))):
+            print(f"queue: {x['id']} was {x['render']['state']} with no render at work; back to waiting", flush=True)
+            store.job(x["id"], "render", state=None)
+            store.update(x["id"], lambda y: y["render"].update(state="queued"))
+        elif x["render"]["state"] in ("rendering", "assembling"):
+            return
+    if not store.in_render_window():
+        return
+    late = store.now().time() >= LAST_ANCHOR
+    nxt = next((x for x in queue() if x["render"]["state"] == "queued" and not (late and x.get("format") != "vo_only")), None)
+    if nxt:
+        store.update(nxt["id"], lambda x: x["render"].update(state="rendering"))
+        spawn(nxt["id"], "render")
+
+
+def retry_daily():
+    """A daily story's step that failed at night is started once more by itself 10 min later (nobody is there to press
+    Try again): a vision-model miss, a backend error or a t3 blip costs a retry, not the story. Not posts (never
+    twice), not steps stopped by hand or stuck twice (failedAt unset / stalls)."""
+    if not store.in_window():
+        return
+    for p in store.all_projects("dnl"):
+        if not p.get("_daily"):
+            continue
+        for job, j in (p.get("_jobs") or {}).items():
+            if j.get("state") != "failed" or job == "post" or j.get("retried") or j.get("stalls") or not j.get("failedAt"):
+                continue
+            if (store.now() - dt.datetime.fromisoformat(j["failedAt"])).total_seconds() < 600:
+                continue
+            print(f"retry {p['id']} {job} (failed: {(j.get('error') or '')[:80]})", flush=True)
+            if job == "render":
+                store.job(p["id"], job, state=None)
+                store.update(p["id"], lambda q: (q["render"].update(state="queued", heldReason=None, retried=True), q.update(stage="render")))
+            else:
+                spawn(p["id"], job, *j.get("args", []))
+                store.job(p["id"], job, retried=True)
 
 
 @app.on_event("startup")

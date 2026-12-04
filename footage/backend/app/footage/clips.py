@@ -5,6 +5,7 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
+from app.core.proc import run_group
 from app.core import db
 from app.core.config import settings
 from app.core.ytdlp_cookies import cookies_args
@@ -50,7 +51,7 @@ def download_section(video_id: str, start: float, end: float, dest: Path) -> Pat
     ]
     with cookies_args(settings.ytdlp_youtube_cookies_file) as cookie_args:
         try:
-            result = subprocess.run(
+            result = run_group(
                 [*cmd, *cookie_args, f"https://www.youtube.com/watch?v={video_id}"],
                 capture_output=True, text=True, timeout=600,
             )

@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from app.core.config import settings
-from app.core.proc import run_checked
+from app.core.proc import run_group, run_checked
 from app.core.ytdlp_cookies import cookies_args
 
 
@@ -40,7 +40,7 @@ def download_clip(url: str, dest_dir: Path) -> Path:
     with cookies_args(_cookies_file_for(url)) as cookie_args:
         cmd += cookie_args
         cmd += ["-o", output_template, "--no-playlist", url]
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        result = run_group(cmd, capture_output=True, text=True, timeout=180)
     if result.returncode != 0:
         raise DownloadError(f"yt-dlp failed to download {url}: {result.stderr.strip()}")
     matches = sorted(dest_dir.glob("source.*"))

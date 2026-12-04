@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 
 import httpx
 
+from app.core.proc import run_group
 from app.core import db
 from app.core.config import settings
 from app.core.ytdlp_cookies import cookies_args
@@ -141,7 +142,7 @@ def _whisper_lines(video_id: str, duration: float) -> list[dict]:
             cmd += ["--download-sections", f"*0-{WHISPER_MAX_SECONDS}"]
         with cookies_args(settings.ytdlp_youtube_cookies_file) as cookie_args:
             try:
-                r = subprocess.run([*cmd, *cookie_args, f"https://www.youtube.com/watch?v={video_id}"],
+                r = run_group([*cmd, *cookie_args, f"https://www.youtube.com/watch?v={video_id}"],
                                    capture_output=True, text=True, timeout=120)  # a few-MB audio file: a stalled download (YouTube throttling a 429ed IP) gives up in 2 min, not 15
             except subprocess.TimeoutExpired:
                 logger.warning("Timed out downloading audio for %s", video_id)
@@ -286,7 +287,7 @@ def _fetch_info(video_id: str) -> dict | None:
     ]
     with cookies_args(settings.ytdlp_youtube_cookies_file) as cookie_args:
         try:
-            result = subprocess.run(
+            result = run_group(
                 [*cmd, *cookie_args, f"https://www.youtube.com/watch?v={video_id}"],
                 capture_output=True, text=True, timeout=60,
             )

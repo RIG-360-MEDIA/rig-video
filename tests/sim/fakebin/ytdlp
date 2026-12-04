@@ -1,0 +1,6 @@
+#!/bin/bash
+# Stand-in for social_verifier/ytdlp_node.sh: like the real wrapper, a bash script that runs "yt-dlp" (here
+# fake_ytdlp.py) as its CHILD, so a timeout that kills only this wrapper leaves the child running (2026-12-03).
+exec_dir=$(dirname "$0")
+"$SIM_PY" "$exec_dir/fake_ytdlp.py" "$@"
+exit $?

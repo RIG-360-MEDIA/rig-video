@@ -12,8 +12,10 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import threading
 import time
 import traceback
 import urllib.parse
@@ -33,7 +35,11 @@ SV = STUDIO / "repos" / "social_verifier"
 os.environ["PATH"] = f"{STUDIO / 'repos' / 'ffmpeg-shared' / 'current' / 'bin'}:{HOME / '.local' / 'bin'}:" + os.environ.get("PATH", "")
 
 MIN_CLIP_S = 3.0     # shortest clip cut from a found moment
-YTDLP = HOME / "anchor-studio" / "repos" / "social_verifier" / "ytdlp_node.sh"   # the footage repo's yt-dlp (PO tokens, node)
+YTDLP = os.environ.get("VO_YTDLP", str(HOME / "anchor-studio" / "repos" / "social_verifier" / "ytdlp_node.sh"))   # the footage repo's yt-dlp (PO tokens, node)
+
+# one download stuck this long is given up (a dead link; --socket-timeout ends a silent one sooner). Must stay below the
+# watchdog's quiet limit (RIGVIDEO_STALL_MIN, 25 min), so the step itself gives up on it first.
+DL_TIMEOUT = int(os.environ.get("RIGVIDEO_DL_TIMEOUT", "900"))
 SOURCE_FMT = "bv*[height<=720][vcodec^=avc1]+ba[ext=m4a]/b[height<=720][vcodec^=avc1]/bv*[height<=720]+ba/b[height<=720]"
 # VO-only (9:16) crops from the frame, so it needs the height: up to 1080p (golden set Q9: a crop may be upscaled at most 2x)
 SOURCE_FMT_VO = "bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/b[height<=1080][vcodec^=avc1]/bv*[height<=1080]+ba/b[height<=1080]"
@@ -44,7 +50,8 @@ VHOST = os.environ.get("ANCHOR_VOICE_HOST", "trijya-3@100.99.155.88")
 VKEY = os.environ.get("ANCHOR_VOICE_KEY", str(HOME / ".ssh" / "to_trijya3"))
 VROOT = os.environ.get("ANCHOR_VOICE_ROOT", "/home/trijya-3/anchor-studio")
 VPY = f"{VROOT}/repos/chatterbox/.venv/bin/python"
-VSSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-i", VKEY, VHOST]
+ALIVE = ["-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4"]   # a dropped link ends the call in ~1 min, not never
+VSSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", *ALIVE, "-i", VKEY, VHOST]
 
 sys.path.insert(0, str(PIPE))
 from orchestrator import common  # noqa: E402
@@ -74,10 +81,49 @@ PLAIN = {"write": "The script could not be written just now. Press Try again.",
          "post": "Posting stopped with an error. Press Post again."}
 
 
+def end_group(p, grace=2.0):
+    """When the command `p` exits, kill whatever it left in its process group. A leftover that still holds the output
+    pipe (yt-dlp under the ytdlp_node.sh wrapper, after a download timeout killed only the wrapper) kept a clip check
+    that had finished at 02:53 "running" until 07:00, holding the machine for every other story (2026-12-03)."""
+    p.wait()
+    time.sleep(grace)
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def run_group(cmd, timeout=None, check=False, capture_output=False, text=False, input=None, **kw):
+    """subprocess.run for a command that starts children of its own (the yt-dlp wrapper): it gets its own process
+    group, a timeout kills the whole group (a plain timeout kills only the wrapper; yt-dlp and its ffmpeg ran on), and
+    when it exits nothing of it is left behind."""
+    if capture_output:
+        kw["stdout"] = kw["stderr"] = subprocess.PIPE
+    p = subprocess.Popen(list(map(str, cmd)), start_new_session=True, text=text,
+                         stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL, **kw)
+    threading.Thread(target=end_group, args=(p,), daemon=True).start()
+    try:
+        out, err = p.communicate(input, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        out, err = p.communicate()
+        raise subprocess.TimeoutExpired(p.args, timeout, out, err)
+    if check and p.returncode:
+        raise subprocess.CalledProcessError(p.returncode, p.args, out, err)
+    return subprocess.CompletedProcess(p.args, p.returncode, out, err)
+
+
 def run(cmd, cwd=None, on_line=None):
-    """Run a command, streaming its output into the log; raise with its last lines on failure."""
+    """Run a command, streaming its output into the log; raise with its last lines on failure. No time limit: a step
+    that stops moving is stopped by the API's watchdog (app.watchdog), never by a clock. The command runs in its own
+    process group, which is cleared when it exits (end_group): finished means finished."""
     log("RUN " + " ".join(map(str, cmd))[:300])
-    p = subprocess.Popen(list(map(str, cmd)), cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(list(map(str, cmd)), cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         stdin=subprocess.DEVNULL, start_new_session=True)
+    threading.Thread(target=end_group, args=(p,), daemon=True).start()
     tail = []
     for line in p.stdout:
         print(line, end="", flush=True)
@@ -96,7 +142,7 @@ def ff(*a):
 
 def vcp(*a):
     """scp to/from the voice box (last argument = destination)."""
-    run(["scp", "-q", "-r", "-o", "BatchMode=yes", "-i", VKEY, *a])
+    run(["scp", "-q", "-r", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", *ALIVE, "-i", VKEY, *a])
 
 
 def media(pid, rel):
@@ -467,8 +513,22 @@ def step_voice(p):
 
 # ------------------------------------------------------------------ footage search: the footage repo's API, one project per section
 
-SVB = "http://127.0.0.1:8787/api"
+SVB = os.environ.get("RIGVIDEO_FOOTAGE_API", "http://127.0.0.1:8787/api")   # env: the simulation (tests/sim) only
 LIVE = re.compile(r"\bLIVE\b|\blive ?stream|\b24/7\b", re.I)
+def footage_project(c, pid, p, sid, body):
+    """The beat's footage project: a retried search resumes it, unless the backend lost it or it failed (then a new
+    one; reusing a failed project failed every retry the same way)."""
+    sv = (p.get("_svp") or {}).get(sid)
+    if sv:
+        r = c.get(f"{SVB}/footage/projects/{sv}")
+        if r.status_code == 200 and r.json().get("status") != "error":
+            return sv
+        log(f"footage project {sv} for {sid}: {'gone' if r.status_code == 404 else r.json().get('status', r.status_code)}; a new one")
+    sv = c.post(f"{SVB}/footage/projects", json={"mode": "script", "title": f"{p['headline'][:60]} {sid}", "script": body}).json()["id"]
+    store.update(pid, lambda q: q.setdefault("_svp", {}).update({sid: sv}))
+    return sv
+
+
 STATE = {"idle": "idle", "pending": "queued", "queued": "queued", "searching": "searching", "analyzing": "searching", "done": "done", "error": "error"}
 VF = {"crop": "crop=iw*0.9:ih*0.9,scale=640:360",
       "blur_fill": "split[a][b];[a]scale=640:360:force_original_aspect_ratio=increase,crop=640:360,boxblur=20:2,eq=brightness=-0.12[bg];"
@@ -480,7 +540,7 @@ FLAG_OF = {"label:presenter": "presenter", "label:graphic": "text", "label:map":
 def sv_up():
     import urllib.request
     try:
-        urllib.request.urlopen(f"{SVB}/health", timeout=3)
+        urllib.request.urlopen(f"{SVB}/health", timeout=15)          # a busy backend answers slowly; 3 s once got it restarted mid-search
         return True
     except Exception as e:                                          # 401/404 still means it is up
         return hasattr(e, "code")
@@ -500,7 +560,7 @@ def sv_client():
     sys.path.insert(0, str(SV / "backend"))
     from app.core.auth import AUTH_PASSWORD, AUTH_USERNAME     # the footage backend's own single account
     tok = httpx.post(f"{SVB}/auth/login", json={"username": AUTH_USERNAME, "password": AUTH_PASSWORD}, timeout=30).json()["token"]
-    return httpx.Client(headers={"Authorization": f"Bearer {tok}"}, timeout=120)
+    return httpx.Client(headers={"Authorization": f"Bearer {tok}"}, timeout=120, transport=httpx.HTTPTransport(retries=3))
 
 
 BLOCKED = re.compile(r"429|Too Many Requests|Sign in to confirm|not a bot|HTTP Error 403|blocked", re.I)
@@ -576,8 +636,9 @@ def progress_of(svp):
 
 def poll(c, svp_id, done, on=None, every=8, most=3600):
     """Wait for the footage backend. Gives up only after `most` seconds WITHOUT progress (2026-11-25: six daily stories
-    at once with YouTube refusing captions took well over an hour, while still moving)."""
-    t0, last = time.time(), None
+    at once with YouTube refusing captions took well over an hour, while still moving). Progress is logged (at most once
+    a minute) so the API's watchdog sees the search moving while the backend only waits on YouTube (2026-12-04 sim)."""
+    t0, last, said = time.time(), None, 0.0
     while True:
         try:
             svp = c.get(f"{SVB}/footage/projects/{svp_id}").json()
@@ -592,6 +653,9 @@ def poll(c, svp_id, done, on=None, every=8, most=3600):
             now = progress_of(svp)
             if now != last:
                 t0, last = time.time(), now
+                if t0 - said >= 60:
+                    said = t0
+                    log(f"footage search moving: {sum(n for _, _, n in now[0])} videos judged")
         if time.time() - t0 > most:
             raise Say("The footage search made no progress for an hour and was stopped.")
         time.sleep(every)
@@ -719,13 +783,10 @@ def search_section(c, p, s, extra=None, resume=False, checks=None):
     event = event_query(p["headline"])
     when = event_date(p)
     after = (when - dt.timedelta(days=3)).isoformat()   # the event window opens
-    sv = (p.get("_svp") or {}).get(sid)
-    if not sv:   # the brief the footage search plans from: real pictures of this event or its place, not a "news report"
-        body = (f"{place}: {event}. Event of {when}. Wanted on screen: footage filmed at this event, or of "
-                f"{place or 'its place'} and the people and forces it names. Not wanted: maps, graphics, studio, "
-                f"footage of other incidents.\n\nSEGMENT 1 — {s['text']}\n")
-        sv = c.post(f"{SVB}/footage/projects", json={"mode": "script", "title": f"{p['headline'][:60]} {sid}", "script": body}).json()["id"]
-        store.update(pid, lambda q: q.setdefault("_svp", {}).update({sid: sv}))
+    # the brief the footage search plans from: real pictures of this event or its place, not a "news report"
+    sv = footage_project(c, pid, p, sid, f"{place}: {event}. Event of {when}. Wanted on screen: footage filmed at this event, or of "
+                                         f"{place or 'its place'} and the people and forces it names. Not wanted: maps, graphics, studio, "
+                                         f"footage of other incidents.\n\nSEGMENT 1 — {s['text']}\n")
     svp = poll(c, sv, lambda x: x["status"] != "analyzing")
     if not svp["segments"]:
         raise Say(f"The footage search could not read part {sid}.")
@@ -904,9 +965,11 @@ def download_source(pid, f):
         out.parent.mkdir(parents=True, exist_ok=True)
         tmp = out.with_name(f"{f['youtubeId']}.dl.mp4")
         fmt = SOURCE_FMT_VO if store.read(pid).get("format") == "vo_only" else SOURCE_FMT
-        subprocess.run([str(YTDLP), "-q", "--no-warnings", "--no-playlist", "-f", fmt, "--merge-output-format", "mp4",
-                        "--force-overwrites", "-o", str(tmp), f"https://www.youtube.com/watch?v={f['youtubeId']}"],
-                       check=True, timeout=900, capture_output=True)
+        run_group([str(YTDLP), "-q", "--no-warnings", "--no-playlist", "--socket-timeout", "30", "--match-filter",
+                   f"!is_live & duration <= {SOURCE_MAX_S}", "-f", fmt, "--merge-output-format", "mp4", "--force-overwrites",
+                   "-o", str(tmp), f"https://www.youtube.com/watch?v={f['youtubeId']}"], check=True, timeout=DL_TIMEOUT, capture_output=True)
+        if not tmp.exists():                                         # a live stream or no known length: refused by the filter
+            raise RuntimeError("not downloaded (live, or length unknown / over the limit)")
         ff("-i", tmp, "-c", "copy", "-movflags", "+faststart", out)  # index first: the browser can seek right away
         tmp.unlink(missing_ok=True)
     f["source"] = url(pid, out)
@@ -925,7 +988,7 @@ def part(pid, sid, text=None):
 def step_search(p):
     pid = p["id"]
     store.job(pid, "search", note="Waiting its turn (a render is using the machine)")
-    with store._lock(store.DATA / "search.lock", shared=True), ThreadPoolExecutor(1) as checks:   # searches run side by side,
+    with store.search_turn(), ThreadPoolExecutor(1) as checks:   # searches run side by side,
         c = sv_client()                                             # only a render waits for them; clip checks queue on t8
         p = store.read(pid)                                         # while the next part searches
         if p["format"] == "vo_only":
@@ -972,7 +1035,7 @@ def step_search(p):
 def step_keyword(p, sid, kid):
     """One keyword the user added (or asked to search again) on one section."""
     pid = p["id"]
-    with store._lock(store.DATA / "search.lock", shared=True):
+    with store.search_turn():
         c = sv_client()
         p = store.read(pid)
         s = find(p, sid)
@@ -999,7 +1062,7 @@ def step_cut(p):
     """Moments the user placed that were never cut get cut now (the site says "the clip is cut when you use it").
     Anchor parts pick from other parts' footage, so a moment is cut in the part whose search found it."""
     pid = p["id"]
-    with store._lock(store.DATA / "search.lock", shared=True):
+    with store.search_turn():
         c = sv_client()
         for _ in range(3):                                          # moments placed while cutting are picked up next round
             p = store.read(pid)
@@ -1050,13 +1113,12 @@ def start_job(pid, job, *args):
     j = (store.read(pid).get("_jobs") or {}).get(job) or {}
     if j.get("state") == "running" and j.get("os_pid") and os.path.exists(f"/proc/{j['os_pid']}"):
         return
-    store.job(pid, job, state="running", progress=0.0, note="Starting", error=None, args=list(args), night=None)
     logf = open(store.pdir(pid) / "log.txt", "a")
     logf.write(f"\n===== {store.stamp()} {job} {' '.join(args)}\n")
     logf.flush()
     pr = subprocess.Popen([TOOLS_PY, str(HERE / "worker.py"), job, pid, *args], stdout=logf, stderr=subprocess.STDOUT, cwd=HERE,
-                          start_new_session=True)
-    store.job(pid, job, os_pid=pr.pid)
+                          stdin=subprocess.DEVNULL, start_new_session=True)
+    store.job(pid, job, state="running", progress=0.0, note="Starting", error=None, args=list(args), night=None, os_pid=pr.pid)
 
 
 def vo_date(p):
@@ -1107,11 +1169,7 @@ def search_vo(c, p):
                 f"Not wanted: maps, graphics, a presenter in a studio, footage of other incidents." if s.get("cls") != "archive" else
                 f"{place + ': ' if place else ''}{p['headline']}. Wanted on screen: {want}. Archive footage from any date is right "
                 f"for this part. Not wanted: maps, graphics, a presenter in a studio.") + f"\n\nSEGMENT 1 — {s['text']}\n"
-        sv = (p.get("_svp") or {}).get(s["id"])                     # a retried search resumes the beat's footage project
-        if not sv:
-            sv = c.post(f"{SVB}/footage/projects", json={"mode": "script", "title": f"{p['headline'][:60]} {s['id']}", "script": body}).json()["id"]
-            store.update(pid, lambda q, sid=s["id"], sv=sv: q.setdefault("_svp", {}).update({sid: sv}))
-        jobs[s["id"]] = sv
+        jobs[s["id"]] = footage_project(c, pid, p, s["id"], body)
 
     def add(sv, lines):
         """Queue search lines on a beat's footage project; their keyword ids."""
@@ -1279,13 +1337,15 @@ def step_check(p, only=()):
         if all((s.get("voice") or {}).get("state") == "ready" for s in sections(p)) or \
                 ((p.get("_jobs") or {}).get("voice") or {}).get("state") == "failed":
             break
+        if int(time.time() - t0) % 60 < 10:                         # waiting on the voice job (judged on its own), not stuck
+            log(f"waiting for the voices: {(time.time() - t0) / 60:.0f} min")
         time.sleep(10)
     store.job(pid, "check", note="Waiting its turn (another story's clip check, a render or a footage search)")
     edit_state(pid, note="Waiting its turn")
     # one check at a time (check.lock): the vision model answers one request at a time anyway (-np 1), and three checks
     # side by side took ~37 min each on 2026-12-01 instead of finishing one by one; taken before search.lock, so a
     # waiting check never holds a render out
-    with store._lock(store.DATA / "check.lock"), store._lock(store.DATA / "search.lock", shared=True):
+    with store._lock(store.DATA / "check.lock"), store.search_turn():
         p = store.read(pid)
         out = store.pdir(pid) / ("check_anchor" if anchor else "check")
         out.mkdir(exist_ok=True)
@@ -1331,6 +1391,8 @@ def recheck_changed(p):
     if changed:
         log(f"voice length changed for {changed}: checking those beats again")
         start_job(p["id"], "check", *changed)
+    else:                                                           # the check ran on estimated timings (it waited 30 min
+        queue_daily(p["id"], False)                                 # for these voices): nothing moved, so it is ready now
 
 
 # ------------------------------------------------------------------ VO only: the final 9:16 video (the Review page's video)
@@ -1403,7 +1465,7 @@ def step_final(p, again=False):
             return
         final_state(pid, state="building", progress=0.02, note="Waiting its turn", error=None)
         store.job(pid, "final", progress=0.02, note="Waiting its turn")
-        with store._lock(store.DATA / "search.lock", shared=True):  # never beside a render (as the checker)
+        with store.search_turn():  # never beside a render (as the checker)
             work.mkdir(exist_ok=True)
             (work / "project.json").write_text(json.dumps(p, ensure_ascii=False))
 
@@ -1488,6 +1550,13 @@ def step_post(p, platform, upload_only=False):
 # ------------------------------------------------------------------ DNL selection (DNL workspace only)
 
 def step_selection():
+    import fcntl
+    lk = open(store.DATA / "selection.lock", "a+")
+    try:
+        fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        log("selection: another one is running; this one ends")
+        return
     from orchestrator import select_stories as ss
     out = store.DATA / "selection" / f"{store.now():%Y-%m-%d}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -1548,15 +1617,17 @@ def gpu_run(p, rd, todo):
         log(f"missing from ComfyUI input/: {gone}")
         raise Say("This anchor's pictures are missing on the render machine. Tell the studio team.")
     render_state(p["id"], note="Waiting for a footage search to finish")
-    with store._lock(store.DATA / "search.lock"):                  # the GPU hold stops the footage backend: never both at once
-        render_state(p["id"], note=None)
+    with store.render_turn():                                       # the GPU hold stops the footage backend: never both at once;
+        render_state(p["id"], note=None)                            # new searches and checks wait while a render waits
         _gpu_run(p, rd, todo)
 
 
 def _gpu_run(p, rd, todo):
     est = sum(9.8 + 8.0 * (len(json.load(open(rd / a / "shots.json"))["shots"]) - 1) for a in todo)
     t0 = time.time()
-    proc = subprocess.Popen([TOOLS_PY, ST_TOOLS / "run_multi.py", rd] + todo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.Popen([TOOLS_PY, ST_TOOLS / "run_multi.py", rd] + todo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            stdin=subprocess.DEVNULL, start_new_session=True)
+    threading.Thread(target=end_group, args=(proc,), daemon=True).start()
     tail = []
     for line in proc.stdout:
         print(line, end="", flush=True)
@@ -1575,8 +1646,8 @@ def _gpu_run(p, rd, todo):
 
 def lipsync(rd, a):
     try:
-        out = subprocess.run([TOOLS_PY, ST_TOOLS / "lipsync_check.py", rd / f"{a}.mp4", rd / a / "master_seed.wav"],
-                             capture_output=True, text=True, timeout=600).stdout
+        out = run_group([TOOLS_PY, ST_TOOLS / "lipsync_check.py", rd / f"{a}.mp4", rd / a / "master_seed.wav"],
+                        capture_output=True, text=True, timeout=600).stdout
     except subprocess.TimeoutExpired:
         return True, "not measured"
     lag = re.search(r"best lag\s+([+-]?\d+) frames", out)
@@ -1780,7 +1851,7 @@ def step_render(p):
 
 # ------------------------------------------------------------------ main
 
-NIGHT = ("selection", "write", "voice", "search", "keyword", "check", "final")   # GPU steps (renders: the API's queue)
+NIGHT = ("selection", "write", "voice", "search", "keyword", "cut", "check", "final")   # GPU steps (renders: the API's queue)
 
 
 def wait_for_night(kind):
@@ -1808,6 +1879,7 @@ def main():
         return step_selection()
     PID = sys.argv[2]
     if step == "cut":                                               # quiet helper job: the clips show up when cut
+        wait_for_night("cut")
         return step_cut(store.read(PID))
     kind = "search" if step == "keyword" else step
     try:
@@ -1829,7 +1901,7 @@ def main():
         traceback.print_exc()
         msg = str(e) if isinstance(e, (Say, writer.Busy)) else ("The script writer is busy right now. Try again in a few minutes."
                                                  if isinstance(e, llm.LLMUnavailable) else PLAIN.get(kind, "Something went wrong. Try again."))
-        store.job(PID, kind, state="failed", error=msg[:400], note=msg[:400])
+        store.job(PID, kind, state="failed", error=msg[:400], note=msg[:400], failedAt=store.stamp())
         if step == "render":
             render_state(PID, state="failed", heldReason=msg[:300])
         if step == "check" and store.read(PID)["format"] == "vo_only":
