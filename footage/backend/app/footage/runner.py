@@ -19,6 +19,20 @@ PENDING_RELEVANCE = -1  # footage_videos.relevance while a video is still being 
 # Projects with a worker currently draining their queue. Everything here runs
 # on the one event loop, so a plain set is safe.
 _active_projects: set[str] = set()
+# Projects whose caller gave up (no progress for an hour, 2026-12-05): their keywords stop before the next video, so a
+# retry's fresh project doesn't queue behind them. Lives in this process only, as the tasks it stops.
+_stopped: set[str] = set()
+
+
+def stop_project(project_id: str) -> None:
+    """The caller gave up on this project: queued keywords fail now, running ones before their next video; the project
+    is marked error so the caller's retry makes a new one."""
+    _stopped.add(project_id)
+    msg = "Stopped: the search made no progress for too long."
+    db.execute("UPDATE footage_keywords SET status='error', progress='', error_message=?, completed_at=datetime('now') "
+               "WHERE project_id=? AND status='queued'", (msg, project_id))
+    db.execute("UPDATE footage_projects SET status='error', error_message=? WHERE id=?", (msg, project_id))
+    _finish_batches(project_id)
 
 
 def insert_segment(project_id: str, position: int, title: str, summary: str = "",
@@ -170,6 +184,8 @@ async def _process_keyword(keyword_id: str) -> None:
         m = MAXDUR.search(keyword["text"])
         maxdur = int(m.group(1)) if m else None
         for i, (row_id, video) in enumerate(zip(row_ids, videos)):
+            if keyword["project_id"] in _stopped:
+                raise RuntimeError("Stopped: the search made no progress for too long.")
             _set_keyword(keyword_id, "analyzing", f"Reading video {i + 1} of {len(videos)}…")
             try:
                 transcript = await asyncio.to_thread(get_transcript, video["video_id"], maxdur)
