@@ -1,0 +1,637 @@
+{
+ "prompt": {
+  "1": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "120": {
+   "class_type": "RandomNoise",
+   "inputs": {
+    "noise_seed": [
+     "1702",
+     5
+    ]
+   }
+  },
+  "121": {
+   "class_type": "BasicGuider",
+   "inputs": {
+    "conditioning": [
+     "1703",
+     0
+    ],
+    "model": [
+     "9300",
+     0
+    ]
+   }
+  },
+  "122": {
+   "class_type": "KSamplerSelect",
+   "inputs": {
+    "sampler_name": "lcm"
+   }
+  },
+  "123": {
+   "class_type": "BasicScheduler",
+   "inputs": {
+    "denoise": 1.0,
+    "model": [
+     "9300",
+     0
+    ],
+    "scheduler": "beta",
+    "steps": [
+     "1702",
+     7
+    ]
+   }
+  },
+  "124": {
+   "class_type": "SamplerCustomAdvanced",
+   "inputs": {
+    "guider": [
+     "121",
+     0
+    ],
+    "latent_image": [
+     "1703",
+     3
+    ],
+    "noise": [
+     "120",
+     0
+    ],
+    "sampler": [
+     "122",
+     0
+    ],
+    "sigmas": [
+     "123",
+     0
+    ]
+   }
+  },
+  "130": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "124",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ]
+   }
+  },
+  "131": {
+   "class_type": "VAEDecodeAudio",
+   "inputs": {
+    "samples": [
+     "124",
+     0
+    ],
+    "vae": [
+     "4",
+     0
+    ]
+   }
+  },
+  "132": {
+   "class_type": "MiniMaxH3LoopTrim",
+   "inputs": {
+    "audio": [
+     "131",
+     0
+    ],
+    "fps": 24.0,
+    "images": [
+     "130",
+     0
+    ],
+    "match_tail": true,
+    "retain_overlap_frames": 0,
+    "state": [
+     "1702",
+     0
+    ],
+    "trim_frames": [
+     "1703",
+     1
+    ]
+   }
+  },
+  "1635": {
+   "class_type": "LoraLoaderModelOnly",
+   "inputs": {
+    "lora_name": "MiniMax-H3-Ref2VA-Acc-8Step_pruned_comfy.safetensors",
+    "model": [
+     "1941",
+     0
+    ],
+    "strength_model": 1.0
+   }
+  },
+  "1700": {
+   "class_type": "MiniMaxH3ChainPlan",
+   "inputs": {
+    "anchor_mode": "head",
+    "audio_context_length": 39,
+    "audio_mode": "generated_audio",
+    "base_seed": 0,
+    "chain_policy": [
+     "1954",
+     0
+    ],
+    "context_length": 39,
+    "continuation_mode": "audio_feathered_av",
+    "crop": "disabled",
+    "default_duration_seconds": 8.0,
+    "default_steps": 8,
+    "encode_mode": "video",
+    "generation_fingerprint": [
+     "1947",
+     1
+    ],
+    "height": 736,
+    "plan_json": "{\n  \"prompt_prefix\": \"\",\n  \"shots\": [\n    {\n      \"id\": \"long_1\",\n      \"prompt\": \"subject_definitions:\\n<Subject 1> is the senior male television news anchor whose face, facial structure, skin tone, eyebrows, eyes, nose, lips, thin rimless glasses, short neat light grey hair, build, age and clothes come from <Picture 2>, and whose mouth movements while speaking come from <Video 1>.\\n<Picture 1> is the composition anchor for [Shot 1], defining the camera position, framing, studio set, lighting, and where and at what size the anchor stands.\\n<Audio 1> is the synchronized speech track of <Video 1> in <Subject 1> (S1)'s own voice; it is referenced only for how his mouth shapes each sound.\\n\\nsummary:\\n[reference generation + audio reference] A single static medium shot in which <Subject 1> (S1), standing in the dark broadcast studio framed as in <Picture 1>, delivers a grave news update straight to camera. <Picture 1> fixes the composition and <Subject 1> takes his appearance from <Picture 2>, his speaking mouth movements from <Video 1>, and <Audio 1> guides how each sound shapes his mouth.\\n\\nretention_analysis:\\n<Picture 1> ([Shot 1] composition anchor): fully_preserved - the camera position, medium framing, studio set, sign, light strips, skyline screen, lighting, and the anchor's place and size in frame are retained.\\n<Subject 1> (appears in [Shot 1]): partially_preserved - his face, glasses, hair, build, age and clothes from <Picture 2> are fully retained; from <Video 1> only his mouth movements while speaking are transferred, and his brows, eyes, head pose, framing, lighting and lens reflections in <Video 1> are not used.\\n<Video 1> (source of <Subject 1>'s mouth movements): weak_reference - its framing, camera distance, background and lighting are not used.\\n<Audio 1>: reference - only the pairing of his speech sounds with his mouth shapes is referenced; the signal is not copied.\\n\\ndetailed_description:\\nThe target video is a realistic live television news broadcast with dark studio lighting, true-to-life colour and a completely static camera.\\n[Shot 1] A medium static shot framed as in <Picture 1> shows the dark broadcast studio, with the DEMOCRACY NEWS LIVE sign on the glass door on the left, red and blue light strips, and a large screen of a blue night city skyline over water on the right. <Subject 1> (S1) stands where and at the size he stands in <Picture 1>, seen from the waist up and facing the camera: short, neat, light grey hair combed back and smooth, thin rimless glasses with clear lenses, smooth even skin, a light grey suit, a pale pink-white shirt, a grey and white small-checked tie, a black-and-white checked pocket square and a small black lapel mic. His arms hang relaxed and his hands rest still. He speaks with the mouth movements of <Video 1>: his lips stay soft and close together, each word forms a small, rounded opening, and his upper lip rests low over his upper teeth, so the opening shows mostly the dark of his mouth with only the lower edges of his upper teeth. His face is alive and calm, changing with the meaning of each phrase in small, natural movements. He blinks three or four times in the whole shot, each a single quick blink at a full stop or pause; between blinks his eyes stay open and steady on the camera, now and then glancing briefly aside and back. His chin lifts slightly and his brows rise a touch as <Subject 1> (S1) says in a measured, serious voice, <d>[English]Not executed, not quietly imprisoned, put on trial before judges under law, with evidence presented, with a verdict rendered</d> His head gives small nods on the stressed words, his brows lift a touch on the key words and draw together briefly at the gravest moments, and at each full stop his face settles for a moment and he takes a small visible breath. His forehead stays smooth; his head moves in small, unhurried lifts and nods that follow his phrasing and settles at each full stop. The muscles of his cheeks and the folds beside his mouth move naturally as he speaks. The camera holds the same framing for the whole shot, and he keeps the same position and size in frame.\\n\\noverall_soundscape:\\nA quiet, controlled broadcast studio room tone with a faint low air-conditioning hum, the close presence of a lapel mic on the anchor's voice, and a soft, distant newsroom murmur with occasional faint keyboard clicks well in the background. No audience, no applause.\\n\\nnon_diegetic_music:\\nA subtle, low-key television news broadcast underscore plays continuously beneath his voice - a steady, understated instrumental bed with soft synth pads and a light rhythmic pulse, mixed well below the dialogue, never swelling, never overpowering.\",\n      \"length\": 328,\n      \"steps\": 8,\n      \"seed\": 42\n    },\n    {\n      \"id\": \"long_2\",\n      \"prompt\": \"subject_definitions:\\n<Subject 1> is the senior male television news anchor whose face, facial structure, skin tone, eyebrows, eyes, nose, lips, thin rimless glasses, short neat light grey hair, build, age and clothes come from <Picture 2>, and whose mouth movements while speaking come from <Video 1>.\\n<Picture 1> is the composition anchor for [Shot 1], defining the camera position, framing, studio set, lighting, and where and at what size the anchor stands.\\n<Audio 1> is the synchronized speech track of <Video 1> in <Subject 1> (S1)'s own voice; it is referenced only for how his mouth shapes each sound.\\n\\nsummary:\\n[reference generation + audio reference] A single static wide shot of the whole studio in which <Subject 1> (S1), standing in the dark broadcast studio framed as in <Picture 1>, delivers a grave news update straight to camera. <Picture 1> fixes the composition and <Subject 1> takes his appearance from <Picture 2>, his speaking mouth movements from <Video 1>, and <Audio 1> guides how each sound shapes his mouth.\\n\\nretention_analysis:\\n<Picture 1> ([Shot 1] composition anchor): fully_preserved - the camera position, wide framing, studio set, sign, light strips, skyline screen, lighting, and the anchor's place and size in frame are retained.\\n<Subject 1> (appears in [Shot 1]): partially_preserved - his face, glasses, hair, build, age and clothes from <Picture 2> are fully retained; from <Video 1> only his mouth movements while speaking are transferred, and his brows, eyes, head pose, framing, lighting and lens reflections in <Video 1> are not used.\\n<Video 1> (source of <Subject 1>'s mouth movements): weak_reference - its framing, camera distance, background and lighting are not used.\\n<Audio 1>: reference - only the pairing of his speech sounds with his mouth shapes is referenced; the signal is not copied.\\n\\ndetailed_description:\\nThe target video is a realistic live television news broadcast with dark studio lighting, true-to-life colour and a completely static camera.\\n[Shot 1] continues the same live broadcast from the incoming video prefix without a seam: the same anchor, framing, studio, lighting, colour and exposure carry on unchanged, with zero drift. One continuous take: the camera remains completely fixed on the exact same wide framing of the whole studio as the incoming protected prefix and <Picture 1>, with absolutely no cut, no close-up, no zoom, push, pull, pan or movement of any kind, and no change of shot size. The shot is a wide view of the whole studio: he stands left of centre and fills only about a third of the frame width, seen from about mid-thigh up, with his head in the upper fifth of the frame; the DEMOCRACY NEWS LIVE sign is on the glass door beside him on the left and the skyline screen fills the right half of the frame. The wide static shot framed as in <Picture 1> shows the dark broadcast studio, with the DEMOCRACY NEWS LIVE sign on the glass door on the left, red and blue light strips, and a large screen of a blue night city skyline over water on the right. <Subject 1> (S1) stands where and at the size he stands in <Picture 1>, small in the frame and seen from about mid-thigh up, facing the camera: short, neat, light grey hair combed back and smooth, thin rimless glasses with clear lenses, smooth even skin, a light grey suit, a pale pink-white shirt, a grey and white small-checked tie, a black-and-white checked pocket square and a small black lapel mic. His arms hang relaxed and his hands rest still. He speaks with the mouth movements of <Video 1>: his lips stay soft and close together, each word forms a small, rounded opening, and his upper lip rests low over his upper teeth, so the opening shows mostly the dark of his mouth with only the lower edges of his upper teeth. His face is alive and calm, changing with the meaning of each phrase in small, natural movements. He blinks only two or three times in the whole shot, each a single quick blink at a full stop or pause; between blinks his eyes stay open and steady on the camera, now and then glancing briefly aside and back. <Subject 1> (S1) continues the read in the same measured, serious voice, saying, <d>[English]in public for the world to read. Twenty-two of the most powerful men in Nazi Germany sat in that dock, and the world said,</d> His head gives small nods on the stressed words, his brows lift a touch on the key words and draw together briefly at the gravest moments, and at each full stop his face settles for a moment and he takes a small visible breath. His forehead stays smooth; his head moves in small, unhurried lifts and nods that follow his phrasing and settles at each full stop. The muscles of his cheeks and the folds beside his mouth move naturally as he speaks. The camera holds the same framing for the whole shot, and he keeps the same position and size in frame.\\n\\noverall_soundscape:\\nA quiet, controlled broadcast studio room tone with a faint low air-conditioning hum, the close presence of a lapel mic on the anchor's voice, and a soft, distant newsroom murmur with occasional faint keyboard clicks well in the background. No audience, no applause.\\n\\nnon_diegetic_music:\\nA subtle, low-key television news broadcast underscore plays continuously beneath his voice - a steady, understated instrumental bed with soft synth pads and a light rhythmic pulse, mixed well below the dialogue, never swelling, never overpowering.\",\n      \"length\": 328,\n      \"steps\": 8,\n      \"seed\": 52000\n    },\n    {\n      \"id\": \"long_3\",\n      \"prompt\": \"subject_definitions:\\n<Subject 1> is the senior male television news anchor whose face, facial structure, skin tone, eyebrows, eyes, nose, lips, thin rimless glasses, short neat light grey hair, build, age and clothes come from <Picture 2>, and whose mouth movements while speaking come from <Video 1>.\\n<Picture 1> is the composition anchor for [Shot 1], defining the camera position, framing, studio set, lighting, and where and at what size the anchor stands.\\n<Audio 1> is the synchronized speech track of <Video 1> in <Subject 1> (S1)'s own voice; it is referenced only for how his mouth shapes each sound.\\n\\nsummary:\\n[reference generation + audio reference] A single static wide shot of the whole studio in which <Subject 1> (S1), standing in the dark broadcast studio framed as in <Picture 1>, delivers a grave news update straight to camera. <Picture 1> fixes the composition and <Subject 1> takes his appearance from <Picture 2>, his speaking mouth movements from <Video 1>, and <Audio 1> guides how each sound shapes his mouth.\\n\\nretention_analysis:\\n<Picture 1> ([Shot 1] composition anchor): fully_preserved - the camera position, wide framing, studio set, sign, light strips, skyline screen, lighting, and the anchor's place and size in frame are retained.\\n<Subject 1> (appears in [Shot 1]): partially_preserved - his face, glasses, hair, build, age and clothes from <Picture 2> are fully retained; from <Video 1> only his mouth movements while speaking are transferred, and his brows, eyes, head pose, framing, lighting and lens reflections in <Video 1> are not used.\\n<Video 1> (source of <Subject 1>'s mouth movements): weak_reference - its framing, camera distance, background and lighting are not used.\\n<Audio 1>: reference - only the pairing of his speech sounds with his mouth shapes is referenced; the signal is not copied.\\n\\ndetailed_description:\\nThe target video is a realistic live television news broadcast with dark studio lighting, true-to-life colour and a completely static camera.\\n[Shot 1] continues the same live broadcast from the incoming video prefix without a seam: the same anchor, framing, studio, lighting, colour and exposure carry on unchanged, with zero drift. One continuous take: the camera remains completely fixed on the exact same wide framing of the whole studio as the incoming protected prefix and <Picture 1>, with absolutely no cut, no close-up, no zoom, push, pull, pan or movement of any kind, and no change of shot size. The shot is a wide view of the whole studio: he stands left of centre and fills only about a third of the frame width, seen from about mid-thigh up, with his head in the upper fifth of the frame; the DEMOCRACY NEWS LIVE sign is on the glass door beside him on the left and the skyline screen fills the right half of the frame. The wide static shot framed as in <Picture 1> shows the dark broadcast studio, with the DEMOCRACY NEWS LIVE sign on the glass door on the left, red and blue light strips, and a large screen of a blue night city skyline over water on the right. <Subject 1> (S1) stands where and at the size he stands in <Picture 1>, small in the frame and seen from about mid-thigh up, facing the camera: short, neat, light grey hair combed back and smooth, thin rimless glasses with clear lenses, smooth even skin, a light grey suit, a pale pink-white shirt, a grey and white small-checked tie, a black-and-white checked pocket square and a small black lapel mic. His arms hang relaxed and his hands rest still. He speaks with the mouth movements of <Video 1>: his lips stay soft and close together, each word forms a small, rounded opening, and his upper lip rests low over his upper teeth, so the opening shows mostly the dark of his mouth with only the lower edges of his upper teeth. His face is alive and calm, changing with the meaning of each phrase in small, natural movements. He blinks only two or three times in the whole shot, each a single quick blink at a full stop or pause; between blinks his eyes stay open and steady on the camera, now and then glancing briefly aside and back. <Subject 1> (S1) continues the read in the same measured, serious voice, saying, <d>[English]what you did has a name, what you did broke laws, and no one is above these laws. They called it Nuremberg.</d> His head gives small nods on the stressed words, his brows lift a touch on the key words and draw together briefly at the gravest moments, and at each full stop his face settles for a moment and he takes a small visible breath. His forehead stays smooth; his head moves in small, unhurried lifts and nods that follow his phrasing and settles at each full stop. The muscles of his cheeks and the folds beside his mouth move naturally as he speaks. The camera holds the same framing for the whole shot, and he keeps the same position and size in frame.\\n\\noverall_soundscape:\\nA quiet, controlled broadcast studio room tone with a faint low air-conditioning hum, the close presence of a lapel mic on the anchor's voice, and a soft, distant newsroom murmur with occasional faint keyboard clicks well in the background. No audience, no applause.\\n\\nnon_diegetic_music:\\nA subtle, low-key television news broadcast underscore plays continuously beneath his voice - a steady, understated instrumental bed with soft synth pads and a light rhythmic pulse, mixed well below the dialogue, never swelling, never overpowering.\",\n      \"length\": 328,\n      \"steps\": 8,\n      \"seed\": 52103\n    },\n    {\n      \"id\": \"long_4\",\n      \"prompt\": \"subject_definitions:\\n<Subject 1> is the senior male television news anchor whose face, facial structure, skin tone, eyebrows, eyes, nose, lips, thin rimless glasses, short neat light grey hair, build, age and clothes come from <Picture 2>, and whose mouth movements while speaking come from <Video 1>.\\n<Picture 1> is the composition anchor for [Shot 1], defining the camera position, framing, studio set, lighting, and where and at what size the anchor stands.\\n<Audio 1> is the synchronized speech track of <Video 1> in <Subject 1> (S1)'s own voice; it is referenced only for how his mouth shapes each sound.\\n\\nsummary:\\n[reference generation + audio reference] A single static wide shot of the whole studio in which <Subject 1> (S1), standing in the dark broadcast studio framed as in <Picture 1>, delivers a grave news update straight to camera. <Picture 1> fixes the composition and <Subject 1> takes his appearance from <Picture 2>, his speaking mouth movements from <Video 1>, and <Audio 1> guides how each sound shapes his mouth.\\n\\nretention_analysis:\\n<Picture 1> ([Shot 1] composition anchor): fully_preserved - the camera position, wide framing, studio set, sign, light strips, skyline screen, lighting, and the anchor's place and size in frame are retained.\\n<Subject 1> (appears in [Shot 1]): partially_preserved - his face, glasses, hair, build, age and clothes from <Picture 2> are fully retained; from <Video 1> only his mouth movements while speaking are transferred, and his brows, eyes, head pose, framing, lighting and lens reflections in <Video 1> are not used.\\n<Video 1> (source of <Subject 1>'s mouth movements): weak_reference - its framing, camera distance, background and lighting are not used.\\n<Audio 1>: reference - only the pairing of his speech sounds with his mouth shapes is referenced; the signal is not copied.\\n\\ndetailed_description:\\nThe target video is a realistic live television news broadcast with dark studio lighting, true-to-life colour and a completely static camera.\\n[Shot 1] continues the same live broadcast from the incoming video prefix without a seam: the same anchor, framing, studio, lighting, colour and exposure carry on unchanged, with zero drift. One continuous take: the camera remains completely fixed on the exact same wide framing of the whole studio as the incoming protected prefix and <Picture 1>, with absolutely no cut, no close-up, no zoom, push, pull, pan or movement of any kind, and no change of shot size. The shot is a wide view of the whole studio: he stands left of centre and fills only about a third of the frame width, seen from about mid-thigh up, with his head in the upper fifth of the frame; the DEMOCRACY NEWS LIVE sign is on the glass door beside him on the left and the skyline screen fills the right half of the frame. The wide static shot framed as in <Picture 1> shows the dark broadcast studio, with the DEMOCRACY NEWS LIVE sign on the glass door on the left, red and blue light strips, and a large screen of a blue night city skyline over water on the right. <Subject 1> (S1) stands where and at the size he stands in <Picture 1>, small in the frame and seen from about mid-thigh up, facing the camera: short, neat, light grey hair combed back and smooth, thin rimless glasses with clear lenses, smooth even skin, a light grey suit, a pale pink-white shirt, a grey and white small-checked tie, a black-and-white checked pocket square and a small black lapel mic. His arms hang relaxed and his hands rest still. He speaks with the mouth movements of <Video 1>: his lips stay soft and close together, each word forms a small, rounded opening, and his upper lip rests low over his upper teeth, so the opening shows mostly the dark of his mouth with only the lower edges of his upper teeth. His face is alive and calm, changing with the meaning of each phrase in small, natural movements. He blinks only two or three times in the whole shot, each a single quick blink at a full stop or pause; between blinks his eyes stay open and steady on the camera, now and then glancing briefly aside and back. <Subject 1> (S1) continues the read in the same measured, serious voice, saying, <d>[English]We call it the foundation of modern international justice. And then, almost immediately, humanity began to forget what it had</d> His head gives small nods on the stressed words, his brows lift a touch on the key words and draw together briefly at the gravest moments, and at each full stop his face settles for a moment and he takes a small visible breath. His forehead stays smooth; his head moves in small, unhurried lifts and nods that follow his phrasing and settles at each full stop. The muscles of his cheeks and the folds beside his mouth move naturally as he speaks. The camera holds the same framing for the whole shot, and he keeps the same position and size in frame.\\n\\noverall_soundscape:\\nA quiet, controlled broadcast studio room tone with a faint low air-conditioning hum, the close presence of a lapel mic on the anchor's voice, and a soft, distant newsroom murmur with occasional faint keyboard clicks well in the background. No audience, no applause.\\n\\nnon_diegetic_music:\\nA subtle, low-key television news broadcast underscore plays continuously beneath his voice - a steady, understated instrumental bed with soft synth pads and a light rhythmic pulse, mixed well below the dialogue, never swelling, never overpowering.\",\n      \"length\": 328,\n      \"steps\": 8,\n      \"seed\": 54206\n    },\n    {\n      \"id\": \"long_5\",\n      \"prompt\": \"subject_definitions:\\n<Subject 1> is the senior male television news anchor whose face, facial structure, skin tone, eyebrows, eyes, nose, lips, thin rimless glasses, short neat light grey hair, build, age and clothes come from <Picture 2>, and whose mouth movements while speaking come from <Video 1>.\\n<Picture 1> is the composition anchor for [Shot 1], defining the camera position, framing, studio set, lighting, and where and at what size the anchor stands.\\n<Audio 1> is the synchronized speech track of <Video 1> in <Subject 1> (S1)'s own voice; it is referenced only for how his mouth shapes each sound.\\n\\nsummary:\\n[reference generation + audio reference] A single static wide shot of the whole studio in which <Subject 1> (S1), standing in the dark broadcast studio framed as in <Picture 1>, delivers a grave news update straight to camera. <Picture 1> fixes the composition and <Subject 1> takes his appearance from <Picture 2>, his speaking mouth movements from <Video 1>, and <Audio 1> guides how each sound shapes his mouth.\\n\\nretention_analysis:\\n<Picture 1> ([Shot 1] composition anchor): fully_preserved - the camera position, wide framing, studio set, sign, light strips, skyline screen, lighting, and the anchor's place and size in frame are retained.\\n<Subject 1> (appears in [Shot 1]): partially_preserved - his face, glasses, hair, build, age and clothes from <Picture 2> are fully retained; from <Video 1> only his mouth movements while speaking are transferred, and his brows, eyes, head pose, framing, lighting and lens reflections in <Video 1> are not used.\\n<Video 1> (source of <Subject 1>'s mouth movements): weak_reference - its framing, camera distance, background and lighting are not used.\\n<Audio 1>: reference - only the pairing of his speech sounds with his mouth shapes is referenced; the signal is not copied.\\n\\ndetailed_description:\\nThe target video is a realistic live television news broadcast with dark studio lighting, true-to-life colour and a completely static camera.\\n[Shot 1] continues the same live broadcast from the incoming video prefix without a seam: the same anchor, framing, studio, lighting, colour and exposure carry on unchanged, with zero drift. One continuous take: the camera remains completely fixed on the exact same wide framing of the whole studio as the incoming protected prefix and <Picture 1>, with absolutely no cut, no close-up, no zoom, push, pull, pan or movement of any kind, and no change of shot size. The shot is a wide view of the whole studio: he stands left of centre and fills only about a third of the frame width, seen from about mid-thigh up, with his head in the upper fifth of the frame; the DEMOCRACY NEWS LIVE sign is on the glass door beside him on the left and the skyline screen fills the right half of the frame. The wide static shot framed as in <Picture 1> shows the dark broadcast studio, with the DEMOCRACY NEWS LIVE sign on the glass door on the left, red and blue light strips, and a large screen of a blue night city skyline over water on the right. <Subject 1> (S1) stands where and at the size he stands in <Picture 1>, small in the frame and seen from about mid-thigh up, facing the camera: short, neat, light grey hair combed back and smooth, thin rimless glasses with clear lenses, smooth even skin, a light grey suit, a pale pink-white shirt, a grey and white small-checked tie, a black-and-white checked pocket square and a small black lapel mic. His arms hang relaxed and his hands rest still. He speaks with the mouth movements of <Video 1>: his lips stay soft and close together, each word forms a small, rounded opening, and his upper lip rests low over his upper teeth, so the opening shows mostly the dark of his mouth with only the lower edges of his upper teeth. His face is alive and calm, changing with the meaning of each phrase in small, natural movements. He blinks only two or three times in the whole shot, each a single quick blink at a full stop or pause; between blinks his eyes stay open and steady on the camera, now and then glancing briefly aside and back. <Subject 1> (S1) continues the read in the same measured, serious voice, saying, <d>[English]learned. I'm Rohit Gandhi. This is The Stance on Democracy News Live. Tonight, the most important trial in history,</d> His head gives small nods on the stressed words, his brows lift a touch on the key words and draw together briefly at the gravest moments, and at each full stop his face settles for a moment and he takes a small visible breath. After his last word he stops speaking, closes his mouth and holds still, calm and steady, looking at the camera. His forehead stays smooth; his head moves in small, unhurried lifts and nods that follow his phrasing and settles at each full stop. The muscles of his cheeks and the folds beside his mouth move naturally as he speaks. The camera holds the same framing for the whole shot, and he keeps the same position and size in frame.\\n\\noverall_soundscape:\\nA quiet, controlled broadcast studio room tone with a faint low air-conditioning hum, the close presence of a lapel mic on the anchor's voice, and a soft, distant newsroom murmur with occasional faint keyboard clicks well in the background. No audience, no applause.\\n\\nnon_diegetic_music:\\nA subtle, low-key television news broadcast underscore plays continuously beneath his voice - a steady, understated instrumental bed with soft synth pads and a light rhythmic pulse, mixed well below the dialogue, never swelling, never overpowering.\",\n      \"length\": 328,\n      \"steps\": 8,\n      \"seed\": 52103\n    }\n  ]\n}",
+    "run_name": "wide_rohit1204_long60",
+    "segment_crf": 20,
+    "video_blend_frames": 39,
+    "width": 1280
+   }
+  },
+  "1701": {
+   "class_type": "MiniMaxH3ChainLoopStart",
+   "inputs": {
+    "plan": [
+     "1949",
+     0
+    ],
+    "scene_range": "",
+    "start_clip": 2,
+    "source_timeline": [
+     "1955",
+     0
+    ]
+   },
+   "is_changed": [
+    NaN
+   ]
+  },
+  "1702": {
+   "class_type": "MiniMaxH3ChainCurrent",
+   "inputs": {
+    "align_audio_reference": false,
+    "state": [
+     "1701",
+     1
+    ]
+   }
+  },
+  "1703": {
+   "class_type": "MiniMaxH3ChainContext",
+   "inputs": {
+    "audio_vae": [
+     "4",
+     0
+    ],
+    "conditioning": [
+     "110",
+     0
+    ],
+    "latent": [
+     "110",
+     1
+    ],
+    "state": [
+     "1702",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ]
+   }
+  },
+  "1704": {
+   "class_type": "MiniMaxH3ChainSegmentSave",
+   "inputs": {
+    "audio": [
+     "132",
+     1
+    ],
+    "images": [
+     "132",
+     0
+    ],
+    "images_with_overlap": [
+     "132",
+     2
+    ],
+    "sampled_latent": [
+     "124",
+     0
+    ],
+    "state": [
+     "1702",
+     0
+    ]
+   },
+   "is_changed": [
+    NaN
+   ]
+  },
+  "1705": {
+   "class_type": "MiniMaxH3ChainLoopEnd",
+   "inputs": {
+    "flow": [
+     "1701",
+     0
+    ],
+    "images": [
+     "132",
+     0
+    ],
+    "sampled_latent": [
+     "124",
+     0
+    ],
+    "segment": [
+     "1931",
+     0
+    ],
+    "state": [
+     "1702",
+     0
+    ]
+   }
+  },
+  "1706": {
+   "class_type": "MiniMaxH3ChainAssemble",
+   "inputs": {
+    "audio_bitrate": 256,
+    "audio_source": "plan",
+    "filename": "wide_rohit1205_long60_wideclip",
+    "manifest": [
+     "1705",
+     0
+    ]
+   },
+   "is_changed": [
+    NaN
+   ]
+  },
+  "1930": {
+   "class_type": "MiniMaxH3ChainPlanStudio",
+   "inputs": {
+    "plan": [
+     "1700",
+     0
+    ],
+    "scene_range": "",
+    "start_clip": 2,
+    "tagged_references": [
+     "1947",
+     0
+    ],
+    "verify_resume_history": true,
+    "source_timeline": [
+     "1955",
+     0
+    ]
+   }
+  },
+  "1931": {
+   "class_type": "MiniMaxH3ChainReview",
+   "inputs": {
+    "assemble_partial_on_stop": true,
+    "audio": [
+     "132",
+     1
+    ],
+    "auto_continue_timeout_minutes": 0.0,
+    "enabled": false,
+    "partial_audio_source": "checkpointed",
+    "play_notification_sound": false,
+    "segment": [
+     "1704",
+     0
+    ],
+    "state": [
+     "1702",
+     0
+    ],
+    "unload_models_while_waiting": false
+   },
+   "is_changed": [
+    NaN
+   ]
+  },
+  "1941": {
+   "class_type": "ModelAttentionBackend",
+   "inputs": {
+    "attention": "comfy kitchen attention",
+    "model": [
+     "1",
+     0
+    ]
+   }
+  },
+  "1942": {
+   "class_type": "MiniMaxH3ChainRichScenePromptEditor",
+   "inputs": {
+    "plan": [
+     "1930",
+     0
+    ]
+   }
+  },
+  "1945": {
+   "class_type": "LoadImage",
+   "inputs": {
+    "image": "face_r3.png"
+   },
+   "is_changed": [
+    "5631720f84f2d1ba43ef62c2ce8178fcd56312769fca54cd7560812ec045386a"
+   ]
+  },
+  "1947": {
+   "class_type": "MiniMaxH3TaggedPictureReference",
+   "inputs": {
+    "image": [
+     "1945",
+     0
+    ],
+    "tag": "anchor"
+   }
+  },
+  "1949": {
+   "class_type": "MiniMaxH3ChainRunManager",
+   "inputs": {
+    "archive_audio": true,
+    "archive_images": true,
+    "archive_video": false,
+    "asset_0": [
+     "1945",
+     0
+    ],
+    "asset_bindings_json": "[]",
+    "plan": [
+     "1942",
+     0
+    ]
+   }
+  },
+  "1954": {
+   "class_type": "MiniMaxH3ChainPolicy",
+   "inputs": {
+    "final_audio": "source",
+    "generated_continuity": "off",
+    "incoming_transition": "soft_av",
+    "lock_source_audio": true,
+    "source_reference": "off"
+   }
+  },
+  "2": {
+   "class_type": "CLIPLoader",
+   "inputs": {
+    "clip_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+    "device": "default",
+    "type": "minimax"
+   }
+  },
+  "3": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+   }
+  },
+  "4": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+   }
+  },
+  "5": {
+   "class_type": "MiniMaxH3SigmaShift",
+   "inputs": {
+    "model": [
+     "1635",
+     0
+    ],
+    "shift_audio": 3.0,
+    "shift_video": 12.0
+   }
+  },
+  "9700": {
+   "class_type": "H3SparseAttentionOverride",
+   "inputs": {
+    "tau": 1.0,
+    "start_percent": 0.4,
+    "end_percent": 1.0,
+    "dense_blocks": "0-2, 47-49",
+    "min_tokens": 12288,
+    "extra_tokens": 256,
+    "sink_conditioning": "exact_kv_and_rows",
+    "verbose": true,
+    "model": [
+     "5",
+     0
+    ]
+   }
+  },
+  "9300": {
+   "class_type": "ApplyMiniMaxH3FirstBlockCache",
+   "inputs": {
+    "mode": "H3 Fast \u2014 0.10 / max 2",
+    "threshold": 0.1,
+    "start_percent": 0.1,
+    "end_percent": 0.95,
+    "max_consecutive_hits": 2,
+    "temporal_guard": false,
+    "model": [
+     "9812",
+     0
+    ]
+   }
+  },
+  "137": {
+   "class_type": "LoadImage",
+   "inputs": {
+    "image": "studio_wide_r2.png"
+   },
+   "is_changed": [
+    "d7fb88e86c376ab3e6b90444c28d1f93ec7a554390b99f2437345845e1caaf83"
+   ]
+  },
+  "138": {
+   "class_type": "LoadImage",
+   "inputs": {
+    "image": "face_r3.png"
+   }
+  },
+  "1951a": {
+   "class_type": "LoadAudio",
+   "inputs": {
+    "audio": "rohit_real_long60.wav"
+   }
+  },
+  "1955": {
+   "class_type": "MiniMaxH3SourceTimeline",
+   "inputs": {
+    "video_path": "",
+    "audio_path": "",
+    "embedded_audio": "ignore",
+    "skip_first_frames": 0,
+    "source_audio": [
+     "1951a",
+     0
+    ]
+   }
+  },
+  "9801": {
+   "class_type": "LoadVideo",
+   "inputs": {
+    "file": "rohit_speaking6_r4.mp4"
+   }
+  },
+  "9802": {
+   "class_type": "GetVideoComponents",
+   "inputs": {
+    "video": [
+     "9801",
+     0
+    ]
+   }
+  },
+  "9812": {
+   "class_type": "MiniMaxChunkFeedForward",
+   "inputs": {
+    "model": [
+     "9700",
+     0
+    ],
+    "chunks": 4,
+    "seq_threshold": 4096
+   }
+  },
+  "9901": {
+   "class_type": "MiniMaxH3ScheduledPictureReference",
+   "inputs": {
+    "image": [
+     "137",
+     0
+    ],
+    "tag": "studio",
+    "scenes": ""
+   }
+  },
+  "9902": {
+   "class_type": "MiniMaxH3ScheduledPictureReference",
+   "inputs": {
+    "image": [
+     "138",
+     0
+    ],
+    "tag": "face",
+    "scenes": "",
+    "previous": [
+     "9901",
+     0
+    ]
+   }
+  },
+  "9903": {
+   "class_type": "MiniMaxH3ScheduledVideoReference",
+   "inputs": {
+    "video": [
+     "9822",
+     0
+    ],
+    "audio": [
+     "9822",
+     1
+    ],
+    "tag": "clip",
+    "scenes": "",
+    "audio_tag": "",
+    "timeline_mode": "restart_each_scene",
+    "previous": [
+     "9902",
+     0
+    ]
+   }
+  },
+  "110": {
+   "class_type": "MiniMaxH3ScheduledReferenceToVideo",
+   "inputs": {
+    "clip": [
+     "2",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ],
+    "audio_vae": [
+     "4",
+     0
+    ],
+    "reference_schedule": [
+     "9903",
+     0
+    ],
+    "clip_index": [
+     "1702",
+     1
+    ],
+    "clip_count": [
+     "1702",
+     2
+    ],
+    "prompt": [
+     "1702",
+     4
+    ],
+    "width": [
+     "1702",
+     8
+    ],
+    "height": [
+     "1702",
+     9
+    ],
+    "length": [
+     "1702",
+     6
+    ],
+    "ref_image_size": "match",
+    "state": [
+     "1702",
+     0
+    ],
+    "prompt_compliance": "strict"
+   }
+  },
+  "9821": {
+   "class_type": "LoadVideo",
+   "inputs": {
+    "file": "rohit_wide6_768.mp4"
+   }
+  },
+  "9822": {
+   "class_type": "GetVideoComponents",
+   "inputs": {
+    "video": [
+     "9821",
+     0
+    ]
+   }
+  }
+ }
+}
