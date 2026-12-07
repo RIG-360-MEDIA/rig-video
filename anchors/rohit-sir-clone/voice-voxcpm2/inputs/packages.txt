@@ -1,0 +1,1 @@
+{'voxcpm': '2.0.3.post46+g300e4260b', 'torch': '2.15.0', 'torchaudio': '2.11.1', 'transformers': '5.22.2'}

@@ -1,0 +1,4172 @@
+{
+ "real": {
+  "file": "/home/trijya-7/anchor-studio/rohit_voice_1128/likeness_1130/rohit_real_d1.wav",
+  "duration_s": 13.667,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 120.0,
+   "speech_rate_syl_s": 3.111,
+   "articulation_rate_syl_s": 3.633,
+   "pause_count": 6,
+   "pauses_per_10_words": 2.222,
+   "pause_time_pct": 14.37,
+   "pause_median_s": 0.345,
+   "pause_p90_s": 0.43,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.28
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 4,
+     "median_s": 0.345
+    }
+   },
+   "words_per_phrase": 13.5,
+   "phrase_count": 2,
+   "content_word_s_per_syl": 0.314,
+   "function_word_s_per_syl": 0.327,
+   "phrase_final_lengthening": 0.383,
+   "phrase_first_half_rate": 2.883,
+   "phrase_second_half_rate": 4.456
+  },
+  "pitch": {
+   "median_hz": 82.762,
+   "mean_hz": 90.529,
+   "p5_p95_st": 13.38,
+   "sd_st": 3.777,
+   "phrase_slope_st_s": -1.868,
+   "phrase_start_st": 1.813,
+   "phrase_end_drop_st": 6.853,
+   "phrase_range_st": 13.252,
+   "accents_per_word": 0.592,
+   "jitter_pct": 3.047
+  },
+  "loudness": {
+   "emphasis_db": 2.181,
+   "intensity_sd_db": 7.075,
+   "noise_floor_db_below_peak": 33.001
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 18.042,
+    "160Hz": 16.971,
+    "315Hz": 12.925,
+    "630Hz": 7.117,
+    "1250Hz": -4.31,
+    "2500Hz": -16.016,
+    "4000Hz": -21.034,
+    "6300Hz": -20.165,
+    "8000Hz": -21.141,
+    "10000Hz": -27.317
+   },
+   "alpha_ratio_db": -17.085,
+   "sibilance_db": -26.423,
+   "centroid_hz": 1552.629,
+   "F1": 424.578,
+   "F2": 1491.803,
+   "F3": 2553.472,
+   "hf_cutoff_hz": 10712.769
+  },
+  "quality": {
+   "hnr_db": 9.183,
+   "cpps_db": 7.759,
+   "shimmer_pct": 12.278,
+   "creak_end_frac": 0.28
+  },
+  "articulation": {
+   "onset_strength_mean": 1.679,
+   "onset_strength_p95": 5.413
+  },
+  "transcript": "These are not commentators, these are researchers, people who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators, these are researchers, people who spent their careers studying how free societies lose their freedom.",
+    "words": 19.0,
+    "dur": 9.94,
+    "syl_rate": 3.018,
+    "slope_st_s": -0.189,
+    "start_st": -3.461,
+    "end_drop_st": 0.447,
+    "range_st": 11.739,
+    "accents_per_word": 0.684,
+    "first_half_rate": 3.099,
+    "second_half_rate": 2.941
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.84,
+    "syl_rate": 4.225,
+    "slope_st_s": -3.547,
+    "start_st": 7.087,
+    "end_drop_st": 13.259,
+    "range_st": 14.764,
+    "accents_per_word": 0.5,
+    "first_half_rate": 2.667,
+    "second_half_rate": 5.97
+   }
+  ],
+  "lufs": -17.8,
+  "sim_real": 1.0,
+  "sim_anchor": 0.9112
+ },
+ "voiceB_current": {
+  "file": "/home/trijya-7/anchor-studio/rohit_voice_1128/master_B_1129.wav",
+  "duration_s": 13.667,
+  "words": 26,
+  "syllables": 55,
+  "pace": {
+   "wpm": 127.66,
+   "speech_rate_syl_s": 4.501,
+   "articulation_rate_syl_s": 5.408,
+   "pause_count": 6,
+   "pauses_per_10_words": 2.308,
+   "pause_time_pct": 16.776,
+   "pause_median_s": 0.32,
+   "pause_p90_s": 0.475,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 1,
+     "median_s": 0.55
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 4,
+     "median_s": 0.32
+    }
+   },
+   "words_per_phrase": 13.0,
+   "phrase_count": 2,
+   "content_word_s_per_syl": 0.186,
+   "function_word_s_per_syl": 0.388,
+   "phrase_final_lengthening": 1.163,
+   "phrase_first_half_rate": 4.977,
+   "phrase_second_half_rate": 4.479
+  },
+  "pitch": {
+   "median_hz": 105.51,
+   "mean_hz": 112.131,
+   "p5_p95_st": 13.035,
+   "sd_st": 4.176,
+   "phrase_slope_st_s": -1.143,
+   "phrase_start_st": 4.649,
+   "phrase_end_drop_st": 5.775,
+   "phrase_range_st": 14.924,
+   "accents_per_word": 0.773,
+   "jitter_pct": 3.495
+  },
+  "loudness": {
+   "emphasis_db": 1.489,
+   "intensity_sd_db": 6.565,
+   "noise_floor_db_below_peak": 382.915
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 11.298,
+    "160Hz": 15.58,
+    "315Hz": 16.801,
+    "630Hz": 11.393,
+    "1250Hz": -3.057,
+    "2500Hz": -9.279,
+    "4000Hz": -14.912,
+    "6300Hz": -18.711,
+    "8000Hz": -20.918,
+    "10000Hz": -30.075
+   },
+   "alpha_ratio_db": -15.949,
+   "sibilance_db": -26.465,
+   "centroid_hz": 1351.877,
+   "F1": 410.77,
+   "F2": 1613.843,
+   "F3": 2571.731,
+   "hf_cutoff_hz": 10691.235
+  },
+  "quality": {
+   "hnr_db": 8.665,
+   "cpps_db": 9.201,
+   "shimmer_pct": 11.235,
+   "creak_end_frac": 0.26
+  },
+  "articulation": {
+   "onset_strength_mean": 1.905,
+   "onset_strength_p95": 7.329
+  },
+  "transcript": "Emergency services are currently managing the scene at the residential tower. The Kaveh Oblast military administration is assessing the full extent of the damage to enterprises.",
+  "phrases": [
+   {
+    "text": "Emergency services are currently managing the scene at the residential tower.",
+    "words": 11.0,
+    "dur": 5.08,
+    "syl_rate": 4.724,
+    "slope_st_s": -1.466,
+    "start_st": 4.531,
+    "end_drop_st": 7.636,
+    "range_st": 12.679,
+    "accents_per_word": 0.545,
+    "first_half_rate": 5.036,
+    "second_half_rate": 4.348
+   },
+   {
+    "text": "The Kaveh Oblast military administration is assessing the full extent of the damage to enterprises.",
+    "words": 15.0,
+    "dur": 6.48,
+    "syl_rate": 4.784,
+    "slope_st_s": -0.821,
+    "start_st": 4.766,
+    "end_drop_st": 3.914,
+    "range_st": 17.17,
+    "accents_per_word": 1.0,
+    "first_half_rate": 4.918,
+    "second_half_rate": 4.61
+   }
+  ],
+  "lufs": -17.0,
+  "sim_real": 0.8572,
+  "sim_anchor": 0.8667,
+  "same_text": {}
+ },
+ "cb_r1_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r1_s11.wav",
+  "duration_s": 11.56,
+  "words": 28,
+  "syllables": 43,
+  "pace": {
+   "wpm": 152.174,
+   "speech_rate_syl_s": 3.895,
+   "articulation_rate_syl_s": 5.636,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.429,
+   "pause_time_pct": 30.888,
+   "pause_median_s": 0.875,
+   "pause_p90_s": 1.335,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 1,
+     "median_s": 1.47
+    },
+    "comma": {
+     "n": 2,
+     "median_s": 0.875
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 9.333,
+   "phrase_count": 3,
+   "content_word_s_per_syl": 0.192,
+   "function_word_s_per_syl": 0.215,
+   "phrase_final_lengthening": 0.554,
+   "phrase_first_half_rate": 4.709,
+   "phrase_second_half_rate": 6.369
+  },
+  "pitch": {
+   "median_hz": 99.618,
+   "mean_hz": 100.676,
+   "p5_p95_st": 11.459,
+   "sd_st": 3.329,
+   "phrase_slope_st_s": -5.159,
+   "phrase_start_st": 1.525,
+   "phrase_end_drop_st": 7.149,
+   "phrase_range_st": 11.485,
+   "accents_per_word": 0.5,
+   "jitter_pct": 3.633
+  },
+  "loudness": {
+   "emphasis_db": 3.796,
+   "intensity_sd_db": 7.808,
+   "noise_floor_db_below_peak": 52.492
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 10.626,
+    "160Hz": 15.883,
+    "315Hz": 13.186,
+    "630Hz": 7.792,
+    "1250Hz": -4.723,
+    "2500Hz": -18.728,
+    "4000Hz": -20.28,
+    "6300Hz": -18.731,
+    "8000Hz": -21.824,
+    "10000Hz": -31.914
+   },
+   "alpha_ratio_db": -18.842,
+   "sibilance_db": -26.669,
+   "centroid_hz": 1367.69,
+   "F1": 398.736,
+   "F2": 1447.663,
+   "F3": 2665.396,
+   "hf_cutoff_hz": 10605.103
+  },
+  "quality": {
+   "hnr_db": 12.046,
+   "cpps_db": 8.413,
+   "shimmer_pct": 11.903,
+   "creak_end_frac": 0.413
+  },
+  "articulation": {
+   "onset_strength_mean": 1.733,
+   "onset_strength_p95": 6.348
+  },
+  "transcript": "These are not commentators, these are researchers, people who spend their careers studying how free societies lose their freedom. I am not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators,",
+    "words": 4.0,
+    "dur": 1.26,
+    "syl_rate": 5.556,
+    "slope_st_s": -8.519,
+    "start_st": -1.561,
+    "end_drop_st": 5.54,
+    "range_st": 11.739,
+    "accents_per_word": 0.5,
+    "first_half_rate": 3.333,
+    "second_half_rate": 7.576
+   },
+   {
+    "text": "these are researchers, people who spend their careers studying how free societies lose their freedom.",
+    "words": 15.0,
+    "dur": 5.44,
+    "syl_rate": 4.228,
+    "slope_st_s": -0.955,
+    "start_st": 2.344,
+    "end_drop_st": 6.142,
+    "range_st": 10.1,
+    "accents_per_word": 0.667,
+    "first_half_rate": 3.65,
+    "second_half_rate": 4.815
+   },
+   {
+    "text": "I am not saying these countries are Nazi Germany.",
+    "words": 9.0,
+    "dur": 1.9,
+    "syl_rate": 6.842,
+    "slope_st_s": -6.001,
+    "start_st": 3.792,
+    "end_drop_st": 9.765,
+    "range_st": 12.618,
+    "accents_per_word": 0.333,
+    "first_half_rate": 7.143,
+    "second_half_rate": 6.716
+   }
+  ],
+  "lufs": -18.8,
+  "sim_real": 0.8762,
+  "sim_anchor": 0.9181,
+  "same_text": {
+   "words_matched": "25/27",
+   "word_dur_corr": 0.724,
+   "dur_ratio": 0.658,
+   "pause_mae_s": 0.059,
+   "max_pause_s": 1.46,
+   "f0_contour_corr": 0.619,
+   "f0_contour_rmse_st": 3.46
+  }
+ },
+ "cb_r1_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r1_s23.wav",
+  "duration_s": 11.96,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 140.138,
+   "speech_rate_syl_s": 3.633,
+   "articulation_rate_syl_s": 4.861,
+   "pause_count": 5,
+   "pauses_per_10_words": 1.852,
+   "pause_time_pct": 25.26,
+   "pause_median_s": 0.58,
+   "pause_p90_s": 0.898,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.85
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 1,
+     "median_s": 0.41
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.23,
+   "function_word_s_per_syl": 0.229,
+   "phrase_final_lengthening": 0.605,
+   "phrase_first_half_rate": 4.565,
+   "phrase_second_half_rate": 5.806
+  },
+  "pitch": {
+   "median_hz": 98.074,
+   "mean_hz": 100.067,
+   "p5_p95_st": 11.046,
+   "sd_st": 3.205,
+   "phrase_slope_st_s": -5.312,
+   "phrase_start_st": 2.552,
+   "phrase_end_drop_st": 7.165,
+   "phrase_range_st": 9.703,
+   "accents_per_word": 0.677,
+   "jitter_pct": 3.577
+  },
+  "loudness": {
+   "emphasis_db": 2.431,
+   "intensity_sd_db": 7.487,
+   "noise_floor_db_below_peak": 52.357
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 12.472,
+    "160Hz": 17.351,
+    "315Hz": 14.594,
+    "630Hz": 8.749,
+    "1250Hz": -3.852,
+    "2500Hz": -17.076,
+    "4000Hz": -19.481,
+    "6300Hz": -18.227,
+    "8000Hz": -20.247,
+    "10000Hz": -29.707
+   },
+   "alpha_ratio_db": -19.574,
+   "sibilance_db": -27.711,
+   "centroid_hz": 1308.115,
+   "F1": 405.178,
+   "F2": 1483.165,
+   "F3": 2680.084,
+   "hf_cutoff_hz": 10626.636
+  },
+  "quality": {
+   "hnr_db": 12.311,
+   "cpps_db": 8.746,
+   "shimmer_pct": 12.057,
+   "creak_end_frac": 0.28
+  },
+  "articulation": {
+   "onset_strength_mean": 1.797,
+   "onset_strength_p95": 6.747
+  },
+  "transcript": "These are not commentators. These are researchers. People who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.22,
+    "syl_rate": 5.738,
+    "slope_st_s": -5.647,
+    "start_st": -0.45,
+    "end_drop_st": 6.1,
+    "range_st": 8.063,
+    "accents_per_word": 0.75,
+    "first_half_rate": 3.704,
+    "second_half_rate": 7.353
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 1.18,
+    "syl_rate": 4.237,
+    "slope_st_s": -11.169,
+    "start_st": 3.93,
+    "end_drop_st": 11.381,
+    "range_st": 12.922,
+    "accents_per_word": 1.0,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.12,
+    "syl_rate": 4.369,
+    "slope_st_s": -1.914,
+    "start_st": 4.136,
+    "end_drop_st": 7.519,
+    "range_st": 10.302,
+    "accents_per_word": 0.583,
+    "first_half_rate": 5.114,
+    "second_half_rate": 3.814
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.1,
+    "syl_rate": 5.714,
+    "slope_st_s": -2.518,
+    "start_st": 2.591,
+    "end_drop_st": 3.659,
+    "range_st": 7.524,
+    "accents_per_word": 0.375,
+    "first_half_rate": 4.878,
+    "second_half_rate": 6.25
+   }
+  ],
+  "lufs": -20.8,
+  "sim_real": 0.8669,
+  "sim_anchor": 0.9402,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.654,
+   "dur_ratio": 0.742,
+   "pause_mae_s": 0.042,
+   "max_pause_s": 1.06,
+   "f0_contour_corr": 0.553,
+   "f0_contour_rmse_st": 3.81
+  }
+ },
+ "cb_r1_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r1_s41.wav",
+  "duration_s": 10.6,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 157.895,
+   "speech_rate_syl_s": 4.094,
+   "articulation_rate_syl_s": 5.385,
+   "pause_count": 5,
+   "pauses_per_10_words": 1.852,
+   "pause_time_pct": 23.977,
+   "pause_median_s": 0.5,
+   "pause_p90_s": 0.824,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 1,
+     "median_s": 0.74
+    },
+    "comma": {
+     "n": 2,
+     "median_s": 0.69
+    },
+    "no_punct": {
+     "n": 1,
+     "median_s": 0.16
+    }
+   },
+   "words_per_phrase": 9.0,
+   "phrase_count": 3,
+   "content_word_s_per_syl": 0.201,
+   "function_word_s_per_syl": 0.222,
+   "phrase_final_lengthening": 0.597,
+   "phrase_first_half_rate": 4.318,
+   "phrase_second_half_rate": 6.314
+  },
+  "pitch": {
+   "median_hz": 94.079,
+   "mean_hz": 97.063,
+   "p5_p95_st": 12.385,
+   "sd_st": 3.41,
+   "phrase_slope_st_s": -4.493,
+   "phrase_start_st": 1.6,
+   "phrase_end_drop_st": 7.263,
+   "phrase_range_st": 11.582,
+   "accents_per_word": 0.572,
+   "jitter_pct": 3.545
+  },
+  "loudness": {
+   "emphasis_db": 4.126,
+   "intensity_sd_db": 7.257,
+   "noise_floor_db_below_peak": 47.942
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 14.589,
+    "160Hz": 19.809,
+    "315Hz": 16.528,
+    "630Hz": 8.022,
+    "1250Hz": -2.919,
+    "2500Hz": -14.956,
+    "4000Hz": -17.378,
+    "6300Hz": -16.725,
+    "8000Hz": -19.843,
+    "10000Hz": -30.083
+   },
+   "alpha_ratio_db": -19.053,
+   "sibilance_db": -27.144,
+   "centroid_hz": 1226.382,
+   "F1": 399.043,
+   "F2": 1532.372,
+   "F3": 2693.175,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 11.759,
+   "cpps_db": 8.836,
+   "shimmer_pct": 12.334,
+   "creak_end_frac": 0.267
+  },
+  "articulation": {
+   "onset_strength_mean": 1.919,
+   "onset_strength_p95": 6.443
+  },
+  "transcript": "These are not commentators, these are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators,",
+    "words": 4.0,
+    "dur": 1.28,
+    "syl_rate": 5.469,
+    "slope_st_s": -7.577,
+    "start_st": 1.304,
+    "end_drop_st": 8.874,
+    "range_st": 10.426,
+    "accents_per_word": 0.75,
+    "first_half_rate": 3.448,
+    "second_half_rate": 7.143
+   },
+   {
+    "text": "these are researchers, people who spend their careers studying how free societies lose their freedom.",
+    "words": 15.0,
+    "dur": 5.72,
+    "syl_rate": 4.021,
+    "slope_st_s": -0.869,
+    "start_st": 0.672,
+    "end_drop_st": 4.838,
+    "range_st": 12.99,
+    "accents_per_word": 0.467,
+    "first_half_rate": 3.623,
+    "second_half_rate": 4.392
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.76,
+    "syl_rate": 6.818,
+    "slope_st_s": -5.035,
+    "start_st": 2.824,
+    "end_drop_st": 8.077,
+    "range_st": 11.33,
+    "accents_per_word": 0.5,
+    "first_half_rate": 5.882,
+    "second_half_rate": 7.407
+   }
+  ],
+  "lufs": -19.6,
+  "sim_real": 0.8888,
+  "sim_anchor": 0.9135,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.549,
+   "dur_ratio": 0.69,
+   "pause_mae_s": 0.015,
+   "max_pause_s": 0.78,
+   "f0_contour_corr": 0.744,
+   "f0_contour_rmse_st": 2.99
+  }
+ },
+ "cb_r2_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r2_s11.wav",
+  "duration_s": 11.04,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 153.7,
+   "speech_rate_syl_s": 3.985,
+   "articulation_rate_syl_s": 5.116,
+   "pause_count": 5,
+   "pauses_per_10_words": 1.852,
+   "pause_time_pct": 22.106,
+   "pause_median_s": 0.43,
+   "pause_p90_s": 0.804,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.725
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.48
+    },
+    "no_punct": {
+     "n": 1,
+     "median_s": 0.22
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.211,
+   "function_word_s_per_syl": 0.209,
+   "phrase_final_lengthening": 0.613,
+   "phrase_first_half_rate": 4.987,
+   "phrase_second_half_rate": 5.74
+  },
+  "pitch": {
+   "median_hz": 93.166,
+   "mean_hz": 95.026,
+   "p5_p95_st": 8.682,
+   "sd_st": 3.004,
+   "phrase_slope_st_s": -0.677,
+   "phrase_start_st": 0.185,
+   "phrase_end_drop_st": 2.299,
+   "phrase_range_st": 7.323,
+   "accents_per_word": 0.5,
+   "jitter_pct": 3.491
+  },
+  "loudness": {
+   "emphasis_db": 1.226,
+   "intensity_sd_db": 7.594,
+   "noise_floor_db_below_peak": 56.673
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 15.152,
+    "160Hz": 17.249,
+    "315Hz": 13.041,
+    "630Hz": 7.148,
+    "1250Hz": -1.906,
+    "2500Hz": -15.2,
+    "4000Hz": -20.006,
+    "6300Hz": -21.192,
+    "8000Hz": -24.273,
+    "10000Hz": -33.765
+   },
+   "alpha_ratio_db": -16.118,
+   "sibilance_db": -27.764,
+   "centroid_hz": 1292.487,
+   "F1": 406.72,
+   "F2": 1521.22,
+   "F3": 2549.294,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 10.676,
+   "cpps_db": 8.464,
+   "shimmer_pct": 10.939,
+   "creak_end_frac": 0.22
+  },
+  "articulation": {
+   "onset_strength_mean": 1.9,
+   "onset_strength_p95": 7.151
+  },
+  "transcript": "These are not commentators. These are researchers, people who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.22,
+    "syl_rate": 5.738,
+    "slope_st_s": -3.212,
+    "start_st": -0.058,
+    "end_drop_st": 4.727,
+    "range_st": 6.646,
+    "accents_per_word": 0.25,
+    "first_half_rate": 4.0,
+    "second_half_rate": 6.944
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.72,
+    "syl_rate": 6.944,
+    "slope_st_s": 3.814,
+    "start_st": -1.471,
+    "end_drop_st": -1.992,
+    "range_st": 4.874,
+    "accents_per_word": 0.667,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spent their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.04,
+    "syl_rate": 4.455,
+    "slope_st_s": -2.129,
+    "start_st": 3.192,
+    "end_drop_st": 6.162,
+    "range_st": 13.603,
+    "accents_per_word": 0.833,
+    "first_half_rate": 5.556,
+    "second_half_rate": 3.719
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.96,
+    "syl_rate": 6.122,
+    "slope_st_s": -1.18,
+    "start_st": -0.925,
+    "end_drop_st": 0.301,
+    "range_st": 4.168,
+    "accents_per_word": 0.25,
+    "first_half_rate": 5.405,
+    "second_half_rate": 6.557
+   }
+  ],
+  "lufs": -22.9,
+  "sim_real": 0.8696,
+  "sim_anchor": 0.8878,
+  "same_text": {
+   "words_matched": "27/27",
+   "word_dur_corr": 0.771,
+   "dur_ratio": 0.681,
+   "pause_mae_s": 0.028,
+   "max_pause_s": 1.12,
+   "f0_contour_corr": 0.549,
+   "f0_contour_rmse_st": 3.72
+  }
+ },
+ "cb_r2_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r2_s23.wav",
+  "duration_s": 12.12,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 138.462,
+   "speech_rate_syl_s": 3.59,
+   "articulation_rate_syl_s": 5.141,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.481,
+   "pause_time_pct": 30.171,
+   "pause_median_s": 0.84,
+   "pause_p90_s": 1.228,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 1.06
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 13.5,
+   "phrase_count": 2,
+   "content_word_s_per_syl": 0.217,
+   "function_word_s_per_syl": 0.242,
+   "phrase_final_lengthening": 0.517,
+   "phrase_first_half_rate": 2.85,
+   "phrase_second_half_rate": 5.792
+  },
+  "pitch": {
+   "median_hz": 92.38,
+   "mean_hz": 97.344,
+   "p5_p95_st": 10.083,
+   "sd_st": 3.065,
+   "phrase_slope_st_s": -4.721,
+   "phrase_start_st": 1.298,
+   "phrase_end_drop_st": 4.784,
+   "phrase_range_st": 9.3,
+   "accents_per_word": 0.554,
+   "jitter_pct": 3.976
+  },
+  "loudness": {
+   "emphasis_db": 2.312,
+   "intensity_sd_db": 7.507,
+   "noise_floor_db_below_peak": 46.926
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 13.806,
+    "160Hz": 17.675,
+    "315Hz": 14.578,
+    "630Hz": 7.901,
+    "1250Hz": -1.741,
+    "2500Hz": -13.488,
+    "4000Hz": -17.425,
+    "6300Hz": -19.196,
+    "8000Hz": -22.763,
+    "10000Hz": -32.491
+   },
+   "alpha_ratio_db": -15.668,
+   "sibilance_db": -26.241,
+   "centroid_hz": 1389.15,
+   "F1": 387.989,
+   "F2": 1473.23,
+   "F3": 2523.971,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 11.691,
+   "cpps_db": 8.235,
+   "shimmer_pct": 11.888,
+   "creak_end_frac": 0.12
+  },
+  "articulation": {
+   "onset_strength_mean": 1.863,
+   "onset_strength_p95": 6.582
+  },
+  "transcript": "These are not commentators. These are researchers. People who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.6,
+    "syl_rate": 4.375,
+    "slope_st_s": -9.555,
+    "start_st": 2.372,
+    "end_drop_st": 7.243,
+    "range_st": 8.598,
+    "accents_per_word": 0.5,
+    "first_half_rate": 2.128,
+    "second_half_rate": 7.576
+   },
+   {
+    "text": "These are researchers. People who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+    "words": 23.0,
+    "dur": 9.22,
+    "syl_rate": 3.796,
+    "slope_st_s": 0.113,
+    "start_st": 0.225,
+    "end_drop_st": 2.324,
+    "range_st": 10.002,
+    "accents_per_word": 0.609,
+    "first_half_rate": 3.571,
+    "second_half_rate": 4.008
+   }
+  ],
+  "lufs": -21.9,
+  "sim_real": 0.8512,
+  "sim_anchor": 0.8938,
+  "same_text": {
+   "words_matched": "27/27",
+   "word_dur_corr": 0.523,
+   "dur_ratio": 0.729,
+   "pause_mae_s": 0.05,
+   "max_pause_s": 1.26,
+   "f0_contour_corr": 0.654,
+   "f0_contour_rmse_st": 3.17
+  }
+ },
+ "cb_r2_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r2_s41.wav",
+  "duration_s": 10.92,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 154.876,
+   "speech_rate_syl_s": 4.015,
+   "articulation_rate_syl_s": 5.018,
+   "pause_count": 5,
+   "pauses_per_10_words": 1.852,
+   "pause_time_pct": 19.981,
+   "pause_median_s": 0.37,
+   "pause_p90_s": 0.636,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.565
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.45
+    },
+    "no_punct": {
+     "n": 1,
+     "median_s": 0.34
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.218,
+   "function_word_s_per_syl": 0.236,
+   "phrase_final_lengthening": 0.533,
+   "phrase_first_half_rate": 4.544,
+   "phrase_second_half_rate": 5.899
+  },
+  "pitch": {
+   "median_hz": 88.577,
+   "mean_hz": 90.505,
+   "p5_p95_st": 7.69,
+   "sd_st": 2.493,
+   "phrase_slope_st_s": -3.505,
+   "phrase_start_st": 0.562,
+   "phrase_end_drop_st": 3.907,
+   "phrase_range_st": 6.29,
+   "accents_per_word": 0.458,
+   "jitter_pct": 3.667
+  },
+  "loudness": {
+   "emphasis_db": 1.178,
+   "intensity_sd_db": 7.355,
+   "noise_floor_db_below_peak": 52.499
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 15.561,
+    "160Hz": 17.206,
+    "315Hz": 12.499,
+    "630Hz": 5.878,
+    "1250Hz": -4.166,
+    "2500Hz": -14.447,
+    "4000Hz": -19.402,
+    "6300Hz": -19.716,
+    "8000Hz": -22.555,
+    "10000Hz": -32.232
+   },
+   "alpha_ratio_db": -17.008,
+   "sibilance_db": -26.466,
+   "centroid_hz": 1418.746,
+   "F1": 401.139,
+   "F2": 1478.445,
+   "F3": 2553.808,
+   "hf_cutoff_hz": 10605.103
+  },
+  "quality": {
+   "hnr_db": 10.435,
+   "cpps_db": 8.649,
+   "shimmer_pct": 11.563,
+   "creak_end_frac": 0.22
+  },
+  "articulation": {
+   "onset_strength_mean": 1.993,
+   "onset_strength_p95": 7.068
+  },
+  "transcript": "These are not commentators. These are researchers, people who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.22,
+    "syl_rate": 5.738,
+    "slope_st_s": -2.521,
+    "start_st": -0.16,
+    "end_drop_st": 4.34,
+    "range_st": 5.082,
+    "accents_per_word": 0.5,
+    "first_half_rate": 3.846,
+    "second_half_rate": 7.143
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.78,
+    "syl_rate": 6.41,
+    "slope_st_s": -8.306,
+    "start_st": 0.507,
+    "end_drop_st": 5.479,
+    "range_st": 5.538,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spent their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.34,
+    "syl_rate": 4.147,
+    "slope_st_s": -1.291,
+    "start_st": -0.023,
+    "end_drop_st": 4.617,
+    "range_st": 8.868,
+    "accents_per_word": 0.5,
+    "first_half_rate": 4.787,
+    "second_half_rate": 3.659
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.96,
+    "syl_rate": 6.122,
+    "slope_st_s": -1.904,
+    "start_st": 1.924,
+    "end_drop_st": 1.191,
+    "range_st": 5.671,
+    "accents_per_word": 0.5,
+    "first_half_rate": 5.0,
+    "second_half_rate": 6.897
+   }
+  ],
+  "lufs": -23.6,
+  "sim_real": 0.8961,
+  "sim_anchor": 0.9164,
+  "same_text": {
+   "words_matched": "27/27",
+   "word_dur_corr": 0.723,
+   "dur_ratio": 0.712,
+   "pause_mae_s": 0.015,
+   "max_pause_s": 0.86,
+   "f0_contour_corr": 0.647,
+   "f0_contour_rmse_st": 3.42
+  }
+ },
+ "cb_r3_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r3_s11.wav",
+  "duration_s": 11.02,
+  "words": 28,
+  "syllables": 43,
+  "pace": {
+   "wpm": 157.303,
+   "speech_rate_syl_s": 4.026,
+   "articulation_rate_syl_s": 5.0,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.429,
+   "pause_time_pct": 19.476,
+   "pause_median_s": 0.61,
+   "pause_p90_s": 0.684,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.67
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 7.0,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.198,
+   "function_word_s_per_syl": 0.213,
+   "phrase_final_lengthening": 0.662,
+   "phrase_first_half_rate": 5.121,
+   "phrase_second_half_rate": 5.928
+  },
+  "pitch": {
+   "median_hz": 95.875,
+   "mean_hz": 97.728,
+   "p5_p95_st": 8.553,
+   "sd_st": 2.786,
+   "phrase_slope_st_s": -2.848,
+   "phrase_start_st": 2.083,
+   "phrase_end_drop_st": 5.156,
+   "phrase_range_st": 7.288,
+   "accents_per_word": 0.472,
+   "jitter_pct": 3.206
+  },
+  "loudness": {
+   "emphasis_db": 2.398,
+   "intensity_sd_db": 7.478,
+   "noise_floor_db_below_peak": 46.258
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 12.02,
+    "160Hz": 16.198,
+    "315Hz": 14.115,
+    "630Hz": 10.646,
+    "1250Hz": -2.47,
+    "2500Hz": -14.194,
+    "4000Hz": -19.108,
+    "6300Hz": -19.599,
+    "8000Hz": -21.529,
+    "10000Hz": -31.068
+   },
+   "alpha_ratio_db": -16.612,
+   "sibilance_db": -27.66,
+   "centroid_hz": 1333.3,
+   "F1": 413.976,
+   "F2": 1569.748,
+   "F3": 2537.592,
+   "hf_cutoff_hz": 10605.103
+  },
+  "quality": {
+   "hnr_db": 11.519,
+   "cpps_db": 9.46,
+   "shimmer_pct": 10.968,
+   "creak_end_frac": 0.19
+  },
+  "articulation": {
+   "onset_strength_mean": 1.983,
+   "onset_strength_p95": 6.585
+  },
+  "transcript": "These are not commentators. These are researchers. People who spend their careers studying how free societies lose their freedom. I am not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.36,
+    "syl_rate": 5.147,
+    "slope_st_s": -4.595,
+    "start_st": 1.489,
+    "end_drop_st": 5.717,
+    "range_st": 6.931,
+    "accents_per_word": 0.75,
+    "first_half_rate": 3.125,
+    "second_half_rate": 6.944
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 0.84,
+    "syl_rate": 5.952,
+    "slope_st_s": -2.98,
+    "start_st": 1.573,
+    "end_drop_st": 5.702,
+    "range_st": 6.631,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.02,
+    "syl_rate": 4.478,
+    "slope_st_s": -1.511,
+    "start_st": 3.32,
+    "end_drop_st": 6.256,
+    "range_st": 10.009,
+    "accents_per_word": 0.583,
+    "first_half_rate": 4.545,
+    "second_half_rate": 4.412
+   },
+   {
+    "text": "I am not saying these countries are Nazi Germany.",
+    "words": 9.0,
+    "dur": 1.92,
+    "syl_rate": 6.771,
+    "slope_st_s": -2.305,
+    "start_st": 1.95,
+    "end_drop_st": 2.949,
+    "range_st": 5.581,
+    "accents_per_word": 0.222,
+    "first_half_rate": 7.692,
+    "second_half_rate": 6.429
+   }
+  ],
+  "lufs": -21.0,
+  "sim_real": 0.8892,
+  "sim_anchor": 0.9003,
+  "same_text": {
+   "words_matched": "25/27",
+   "word_dur_corr": 0.618,
+   "dur_ratio": 0.699,
+   "pause_mae_s": 0.031,
+   "max_pause_s": 1.04,
+   "f0_contour_corr": 0.75,
+   "f0_contour_rmse_st": 2.95
+  }
+ },
+ "cb_r3_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r3_s23.wav",
+  "duration_s": 10.46,
+  "words": 28,
+  "syllables": 43,
+  "pace": {
+   "wpm": 169.014,
+   "speech_rate_syl_s": 4.326,
+   "articulation_rate_syl_s": 5.244,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.429,
+   "pause_time_pct": 17.505,
+   "pause_median_s": 0.47,
+   "pause_p90_s": 0.607,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 1,
+     "median_s": 0.61
+    },
+    "comma": {
+     "n": 2,
+     "median_s": 0.47
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 7.0,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.201,
+   "function_word_s_per_syl": 0.2,
+   "phrase_final_lengthening": 0.68,
+   "phrase_first_half_rate": 5.157,
+   "phrase_second_half_rate": 5.867
+  },
+  "pitch": {
+   "median_hz": 98.425,
+   "mean_hz": 101.833,
+   "p5_p95_st": 11.874,
+   "sd_st": 3.526,
+   "phrase_slope_st_s": -7.456,
+   "phrase_start_st": 4.034,
+   "phrase_end_drop_st": 8.439,
+   "phrase_range_st": 10.127,
+   "accents_per_word": 0.424,
+   "jitter_pct": 3.442
+  },
+  "loudness": {
+   "emphasis_db": 2.924,
+   "intensity_sd_db": 7.438,
+   "noise_floor_db_below_peak": 62.944
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 14.295,
+    "160Hz": 20.989,
+    "315Hz": 19.102,
+    "630Hz": 12.152,
+    "1250Hz": -0.417,
+    "2500Hz": -10.966,
+    "4000Hz": -14.762,
+    "6300Hz": -16.353,
+    "8000Hz": -18.575,
+    "10000Hz": -27.791
+   },
+   "alpha_ratio_db": -17.301,
+   "sibilance_db": -27.765,
+   "centroid_hz": 1396.771,
+   "F1": 427.741,
+   "F2": 1537.109,
+   "F3": 2542.26,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 12.262,
+   "cpps_db": 9.972,
+   "shimmer_pct": 10.996,
+   "creak_end_frac": 0.22
+  },
+  "articulation": {
+   "onset_strength_mean": 1.963,
+   "onset_strength_p95": 6.637
+  },
+  "transcript": "These are not commentators, these are researchers, people who spend their careers studying how free societies lose their freedom. I am not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators,",
+    "words": 4.0,
+    "dur": 1.24,
+    "syl_rate": 5.645,
+    "slope_st_s": -10.192,
+    "start_st": 4.539,
+    "end_drop_st": 8.754,
+    "range_st": 9.8,
+    "accents_per_word": 0.25,
+    "first_half_rate": 3.571,
+    "second_half_rate": 7.353
+   },
+   {
+    "text": "these are researchers,",
+    "words": 3.0,
+    "dur": 0.78,
+    "syl_rate": 6.41,
+    "slope_st_s": -12.912,
+    "start_st": 1.51,
+    "end_drop_st": 8.589,
+    "range_st": 9.467,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 3.8,
+    "syl_rate": 4.737,
+    "slope_st_s": -2.439,
+    "start_st": 4.531,
+    "end_drop_st": 9.075,
+    "range_st": 10.983,
+    "accents_per_word": 0.667,
+    "first_half_rate": 5.233,
+    "second_half_rate": 4.327
+   },
+   {
+    "text": "I am not saying these countries are Nazi Germany.",
+    "words": 9.0,
+    "dur": 2.12,
+    "syl_rate": 6.132,
+    "slope_st_s": -4.282,
+    "start_st": 5.555,
+    "end_drop_st": 7.338,
+    "range_st": 10.257,
+    "accents_per_word": 0.444,
+    "first_half_rate": 6.667,
+    "second_half_rate": 5.921
+   }
+  ],
+  "lufs": -19.9,
+  "sim_real": 0.8858,
+  "sim_anchor": 0.8854,
+  "same_text": {
+   "words_matched": "25/27",
+   "word_dur_corr": 0.68,
+   "dur_ratio": 0.678,
+   "pause_mae_s": 0.014,
+   "max_pause_s": 0.78,
+   "f0_contour_corr": 0.72,
+   "f0_contour_rmse_st": 2.89
+  }
+ },
+ "cb_r3_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/cb/cb_r3_s41.wav",
+  "duration_s": 10.38,
+  "words": 28,
+  "syllables": 43,
+  "pace": {
+   "wpm": 171.429,
+   "speech_rate_syl_s": 4.388,
+   "articulation_rate_syl_s": 5.218,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.429,
+   "pause_time_pct": 15.918,
+   "pause_median_s": 0.405,
+   "pause_p90_s": 0.582,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.435
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.54
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 7.0,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.194,
+   "function_word_s_per_syl": 0.202,
+   "phrase_final_lengthening": 0.737,
+   "phrase_first_half_rate": 5.54,
+   "phrase_second_half_rate": 5.729
+  },
+  "pitch": {
+   "median_hz": 96.553,
+   "mean_hz": 95.173,
+   "p5_p95_st": 9.449,
+   "sd_st": 2.791,
+   "phrase_slope_st_s": -6.337,
+   "phrase_start_st": 2.171,
+   "phrase_end_drop_st": 6.952,
+   "phrase_range_st": 8.48,
+   "accents_per_word": 0.403,
+   "jitter_pct": 3.017
+  },
+  "loudness": {
+   "emphasis_db": 3.646,
+   "intensity_sd_db": 7.15,
+   "noise_floor_db_below_peak": 45.687
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 10.48,
+    "160Hz": 13.605,
+    "315Hz": 11.728,
+    "630Hz": 10.07,
+    "1250Hz": -4.366,
+    "2500Hz": -15.33,
+    "4000Hz": -20.658,
+    "6300Hz": -23.278,
+    "8000Hz": -25.944,
+    "10000Hz": -35.352
+   },
+   "alpha_ratio_db": -16.82,
+   "sibilance_db": -29.341,
+   "centroid_hz": 1308.113,
+   "F1": 437.872,
+   "F2": 1574.456,
+   "F3": 2580.005,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 12.419,
+   "cpps_db": 10.088,
+   "shimmer_pct": 11.6,
+   "creak_end_frac": 0.12
+  },
+  "articulation": {
+   "onset_strength_mean": 1.899,
+   "onset_strength_p95": 6.193
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I am not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.28,
+    "syl_rate": 5.469,
+    "slope_st_s": -8.722,
+    "start_st": 2.801,
+    "end_drop_st": 8.623,
+    "range_st": 9.42,
+    "accents_per_word": 0.5,
+    "first_half_rate": 3.571,
+    "second_half_rate": 6.944
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.84,
+    "syl_rate": 5.952,
+    "slope_st_s": -11.738,
+    "start_st": 1.892,
+    "end_drop_st": 8.223,
+    "range_st": 8.671,
+    "accents_per_word": 0.0,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 3.6,
+    "syl_rate": 5.0,
+    "slope_st_s": -1.983,
+    "start_st": 1.746,
+    "end_drop_st": 5.678,
+    "range_st": 8.543,
+    "accents_per_word": 0.667,
+    "first_half_rate": 5.357,
+    "second_half_rate": 4.688
+   },
+   {
+    "text": "I am not saying these countries are Nazi Germany.",
+    "words": 9.0,
+    "dur": 2.14,
+    "syl_rate": 6.075,
+    "slope_st_s": -2.905,
+    "start_st": 2.247,
+    "end_drop_st": 5.286,
+    "range_st": 7.287,
+    "accents_per_word": 0.444,
+    "first_half_rate": 7.692,
+    "second_half_rate": 5.556
+   }
+  ],
+  "lufs": -20.7,
+  "sim_real": 0.878,
+  "sim_anchor": 0.8919,
+  "same_text": {
+   "words_matched": "25/27",
+   "word_dur_corr": 0.652,
+   "dur_ratio": 0.679,
+   "pause_mae_s": 0.009,
+   "max_pause_s": 0.74,
+   "f0_contour_corr": 0.734,
+   "f0_contour_rmse_st": 3.06
+  }
+ },
+ "voxbf16_r1_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r1_s11.wav",
+  "duration_s": 10.08,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 167.01,
+   "speech_rate_syl_s": 4.33,
+   "articulation_rate_syl_s": 5.103,
+   "pause_count": 3,
+   "pauses_per_10_words": 1.111,
+   "pause_time_pct": 15.155,
+   "pause_median_s": 0.43,
+   "pause_p90_s": 0.598,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 1,
+     "median_s": 0.4
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 1,
+     "median_s": 0.43
+    }
+   },
+   "words_per_phrase": 13.5,
+   "phrase_count": 2,
+   "content_word_s_per_syl": 0.206,
+   "function_word_s_per_syl": 0.24,
+   "phrase_final_lengthening": 0.591,
+   "phrase_first_half_rate": 4.997,
+   "phrase_second_half_rate": 5.607
+  },
+  "pitch": {
+   "median_hz": 106.726,
+   "mean_hz": 107.804,
+   "p5_p95_st": 11.062,
+   "sd_st": 3.499,
+   "phrase_slope_st_s": -2.327,
+   "phrase_start_st": 3.629,
+   "phrase_end_drop_st": 5.408,
+   "phrase_range_st": 9.923,
+   "accents_per_word": 0.539,
+   "jitter_pct": 3.427
+  },
+  "loudness": {
+   "emphasis_db": 3.64,
+   "intensity_sd_db": 6.6,
+   "noise_floor_db_below_peak": 46.716
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 15.634,
+    "160Hz": 18.957,
+    "315Hz": 19.027,
+    "630Hz": 9.361,
+    "1250Hz": -2.824,
+    "2500Hz": -15.437,
+    "4000Hz": -18.843,
+    "6300Hz": -17.185,
+    "8000Hz": -19.334,
+    "10000Hz": -28.373
+   },
+   "alpha_ratio_db": -20.327,
+   "sibilance_db": -27.627,
+   "centroid_hz": 1337.965,
+   "F1": 397.473,
+   "F2": 1472.214,
+   "F3": 2654.886,
+   "hf_cutoff_hz": 10637.402
+  },
+  "quality": {
+   "hnr_db": 10.942,
+   "cpps_db": 9.029,
+   "shimmer_pct": 11.713,
+   "creak_end_frac": 0.28
+  },
+  "articulation": {
+   "onset_strength_mean": 1.859,
+   "onset_strength_p95": 6.47
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom.",
+    "words": 19.0,
+    "dur": 7.32,
+    "syl_rate": 4.098,
+    "slope_st_s": -0.69,
+    "start_st": 3.657,
+    "end_drop_st": 5.639,
+    "range_st": 11.168,
+    "accents_per_word": 0.579,
+    "first_half_rate": 4.438,
+    "second_half_rate": 3.807
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.8,
+    "syl_rate": 6.667,
+    "slope_st_s": -3.965,
+    "start_st": 3.6,
+    "end_drop_st": 5.177,
+    "range_st": 8.678,
+    "accents_per_word": 0.5,
+    "first_half_rate": 5.556,
+    "second_half_rate": 7.407
+   }
+  ],
+  "lufs": -22.1,
+  "sim_real": 0.908,
+  "sim_anchor": 0.9296,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.471,
+   "dur_ratio": 0.728,
+   "pause_mae_s": 0.022,
+   "max_pause_s": 0.58,
+   "f0_contour_corr": 0.577,
+   "f0_contour_rmse_st": 4.03
+  }
+ },
+ "voxbf16_r1_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r1_s23.wav",
+  "duration_s": 11.04,
+  "words": 28,
+  "syllables": 43,
+  "pace": {
+   "wpm": 158.491,
+   "speech_rate_syl_s": 4.057,
+   "articulation_rate_syl_s": 4.565,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.429,
+   "pause_time_pct": 11.132,
+   "pause_median_s": 0.215,
+   "pause_p90_s": 0.465,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.21
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 28.0,
+   "phrase_count": 1,
+   "content_word_s_per_syl": 0.206,
+   "function_word_s_per_syl": 0.278,
+   "phrase_final_lengthening": 0.47,
+   "phrase_first_half_rate": 3.514,
+   "phrase_second_half_rate": 4.839
+  },
+  "pitch": {
+   "median_hz": 98.807,
+   "mean_hz": 109.525,
+   "p5_p95_st": 14.727,
+   "sd_st": 4.946,
+   "phrase_slope_st_s": -1.153,
+   "phrase_start_st": 5.955,
+   "phrase_end_drop_st": 10.217,
+   "phrase_range_st": 14.681,
+   "accents_per_word": 0.786,
+   "jitter_pct": 3.548
+  },
+  "loudness": {
+   "emphasis_db": 4.093,
+   "intensity_sd_db": 6.911,
+   "noise_floor_db_below_peak": 43.518
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 20.075,
+    "160Hz": 21.516,
+    "315Hz": 21.29,
+    "630Hz": 10.109,
+    "1250Hz": -0.278,
+    "2500Hz": -11.722,
+    "4000Hz": -17.449,
+    "6300Hz": -14.148,
+    "8000Hz": -16.962,
+    "10000Hz": -26.468
+   },
+   "alpha_ratio_db": -19.926,
+   "sibilance_db": -27.136,
+   "centroid_hz": 1337.236,
+   "F1": 378.837,
+   "F2": 1518.849,
+   "F3": 2577.938,
+   "hf_cutoff_hz": 10583.569
+  },
+  "quality": {
+   "hnr_db": 11.232,
+   "cpps_db": 8.774,
+   "shimmer_pct": 11.174,
+   "creak_end_frac": 0.08
+  },
+  "articulation": {
+   "onset_strength_mean": 1.752,
+   "onset_strength_p95": 5.463
+  },
+  "transcript": "These are not commentators. These are researchers. People who spend their careers studying how free societies lose their freedom. I am not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators. These are researchers. People who spend their careers studying how free societies lose their freedom. I am not saying these countries are Nazi Germany.",
+    "words": 28.0,
+    "dur": 10.6,
+    "syl_rate": 4.057,
+    "slope_st_s": -1.153,
+    "start_st": 5.955,
+    "end_drop_st": 10.217,
+    "range_st": 14.681,
+    "accents_per_word": 0.786,
+    "first_half_rate": 3.514,
+    "second_half_rate": 4.839
+   }
+  ],
+  "lufs": -23.4,
+  "sim_real": 0.9052,
+  "sim_anchor": 0.9321,
+  "same_text": {
+   "words_matched": "25/27",
+   "word_dur_corr": 0.493,
+   "dur_ratio": 0.781,
+   "pause_mae_s": 0.022,
+   "max_pause_s": 0.68,
+   "f0_contour_corr": 0.592,
+   "f0_contour_rmse_st": 4.31
+  }
+ },
+ "voxbf16_r1_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r1_s41.wav",
+  "duration_s": 12.64,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 130.856,
+   "speech_rate_syl_s": 3.393,
+   "articulation_rate_syl_s": 4.352,
+   "pause_count": 6,
+   "pauses_per_10_words": 2.222,
+   "pause_time_pct": 22.052,
+   "pause_median_s": 0.47,
+   "pause_p90_s": 0.68,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.475
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.61
+    },
+    "no_punct": {
+     "n": 2,
+     "median_s": 0.255
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.255,
+   "function_word_s_per_syl": 0.262,
+   "phrase_final_lengthening": 0.524,
+   "phrase_first_half_rate": 3.775,
+   "phrase_second_half_rate": 5.697
+  },
+  "pitch": {
+   "median_hz": 88.336,
+   "mean_hz": 91.495,
+   "p5_p95_st": 7.749,
+   "sd_st": 2.422,
+   "phrase_slope_st_s": 3.281,
+   "phrase_start_st": -2.224,
+   "phrase_end_drop_st": -0.702,
+   "phrase_range_st": 6.865,
+   "accents_per_word": 0.604,
+   "jitter_pct": 3.177
+  },
+  "loudness": {
+   "emphasis_db": 2.835,
+   "intensity_sd_db": 6.689,
+   "noise_floor_db_below_peak": 45.214
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 23.109,
+    "160Hz": 21.832,
+    "315Hz": 19.269,
+    "630Hz": 12.376,
+    "1250Hz": -0.025,
+    "2500Hz": -11.83,
+    "4000Hz": -16.036,
+    "6300Hz": -14.026,
+    "8000Hz": -16.839,
+    "10000Hz": -26.205
+   },
+   "alpha_ratio_db": -19.448,
+   "sibilance_db": -26.816,
+   "centroid_hz": 1541.951,
+   "F1": 387.402,
+   "F2": 1504.733,
+   "F3": 2614.94,
+   "hf_cutoff_hz": 10626.636
+  },
+  "quality": {
+   "hnr_db": 11.866,
+   "cpps_db": 8.851,
+   "shimmer_pct": 11.565,
+   "creak_end_frac": 0.24
+  },
+  "articulation": {
+   "onset_strength_mean": 1.66,
+   "onset_strength_p95": 5.562
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.74,
+    "syl_rate": 4.023,
+    "slope_st_s": 4.772,
+    "start_st": -3.072,
+    "end_drop_st": -4.249,
+    "range_st": 7.494,
+    "accents_per_word": 0.5,
+    "first_half_rate": 1.923,
+    "second_half_rate": 7.143
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.84,
+    "syl_rate": 5.952,
+    "slope_st_s": 10.887,
+    "start_st": -4.247,
+    "end_drop_st": -5.827,
+    "range_st": 7.877,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 5.28,
+    "syl_rate": 3.409,
+    "slope_st_s": -0.66,
+    "start_st": -0.468,
+    "end_drop_st": 3.009,
+    "range_st": 7.228,
+    "accents_per_word": 1.083,
+    "first_half_rate": 3.689,
+    "second_half_rate": 3.169
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.88,
+    "syl_rate": 6.383,
+    "slope_st_s": -1.872,
+    "start_st": -1.107,
+    "end_drop_st": 4.259,
+    "range_st": 4.861,
+    "accents_per_word": 0.5,
+    "first_half_rate": 5.714,
+    "second_half_rate": 6.78
+   }
+  ],
+  "lufs": -23.9,
+  "sim_real": 0.9084,
+  "sim_anchor": 0.9572,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.545,
+   "dur_ratio": 0.842,
+   "pause_mae_s": 0.049,
+   "max_pause_s": 1.22,
+   "f0_contour_corr": 0.276,
+   "f0_contour_rmse_st": 4.31
+  }
+ },
+ "voxbf16_r2_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r2_s11.wav",
+  "duration_s": 12.16,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 136.364,
+   "speech_rate_syl_s": 3.535,
+   "articulation_rate_syl_s": 4.403,
+   "pause_count": 5,
+   "pauses_per_10_words": 1.852,
+   "pause_time_pct": 19.697,
+   "pause_median_s": 0.46,
+   "pause_p90_s": 0.556,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.505
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.56
+    },
+    "no_punct": {
+     "n": 1,
+     "median_s": 0.44
+    }
+   },
+   "words_per_phrase": 5.4,
+   "phrase_count": 5,
+   "content_word_s_per_syl": 0.231,
+   "function_word_s_per_syl": 0.236,
+   "phrase_final_lengthening": 0.665,
+   "phrase_first_half_rate": 4.142,
+   "phrase_second_half_rate": 5.434
+  },
+  "pitch": {
+   "median_hz": 94.953,
+   "mean_hz": 96.162,
+   "p5_p95_st": 9.184,
+   "sd_st": 2.656,
+   "phrase_slope_st_s": -2.624,
+   "phrase_start_st": 2.048,
+   "phrase_end_drop_st": 4.869,
+   "phrase_range_st": 6.877,
+   "accents_per_word": 0.451,
+   "jitter_pct": 3.315
+  },
+  "loudness": {
+   "emphasis_db": 2.309,
+   "intensity_sd_db": 6.597,
+   "noise_floor_db_below_peak": 44.408
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 16.125,
+    "160Hz": 15.221,
+    "315Hz": 12.716,
+    "630Hz": 7.395,
+    "1250Hz": -2.712,
+    "2500Hz": -13.427,
+    "4000Hz": -19.115,
+    "6300Hz": -19.716,
+    "8000Hz": -22.201,
+    "10000Hz": -31.518
+   },
+   "alpha_ratio_db": -15.534,
+   "sibilance_db": -25.949,
+   "centroid_hz": 1467.101,
+   "F1": 403.244,
+   "F2": 1593.664,
+   "F3": 2596.564,
+   "hf_cutoff_hz": 10637.402
+  },
+  "quality": {
+   "hnr_db": 11.685,
+   "cpps_db": 8.745,
+   "shimmer_pct": 10.983,
+   "creak_end_frac": 0.048
+  },
+  "articulation": {
+   "onset_strength_mean": 1.834,
+   "onset_strength_p95": 6.363
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.46,
+    "syl_rate": 4.795,
+    "slope_st_s": -3.632,
+    "start_st": -0.013,
+    "end_drop_st": 3.272,
+    "range_st": 4.937,
+    "accents_per_word": 0.25,
+    "first_half_rate": 2.703,
+    "second_half_rate": 6.944
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.9,
+    "syl_rate": 5.556,
+    "slope_st_s": -0.385,
+    "start_st": 0.579,
+    "end_drop_st": 3.834,
+    "range_st": 5.814,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spend their careers",
+    "words": 5.0,
+    "dur": 1.62,
+    "syl_rate": 4.321,
+    "slope_st_s": -3.896,
+    "start_st": 5.195,
+    "end_drop_st": 7.243,
+    "range_st": 8.882,
+    "accents_per_word": 0.6,
+    "first_half_rate": 5.769,
+    "second_half_rate": 3.636
+   },
+   {
+    "text": "studying how free societies lose their freedom.",
+    "words": 7.0,
+    "dur": 2.8,
+    "syl_rate": 3.929,
+    "slope_st_s": -1.293,
+    "start_st": 0.836,
+    "end_drop_st": 3.636,
+    "range_st": 6.803,
+    "accents_per_word": 0.571,
+    "first_half_rate": 3.333,
+    "second_half_rate": 4.375
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.02,
+    "syl_rate": 5.941,
+    "slope_st_s": -3.914,
+    "start_st": 3.642,
+    "end_drop_st": 6.358,
+    "range_st": 7.95,
+    "accents_per_word": 0.5,
+    "first_half_rate": 4.762,
+    "second_half_rate": 6.78
+   }
+  ],
+  "lufs": -22.8,
+  "sim_real": 0.8929,
+  "sim_anchor": 0.9306,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.622,
+   "dur_ratio": 0.758,
+   "pause_mae_s": 0.048,
+   "max_pause_s": 0.92,
+   "f0_contour_corr": 0.714,
+   "f0_contour_rmse_st": 3.27
+  }
+ },
+ "voxbf16_r2_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r2_s23.wav",
+  "duration_s": 11.68,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 142.857,
+   "speech_rate_syl_s": 3.704,
+   "articulation_rate_syl_s": 4.459,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.481,
+   "pause_time_pct": 16.931,
+   "pause_median_s": 0.445,
+   "pause_p90_s": 0.592,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.525
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.48
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 9.0,
+   "phrase_count": 3,
+   "content_word_s_per_syl": 0.221,
+   "function_word_s_per_syl": 0.26,
+   "phrase_final_lengthening": 0.804,
+   "phrase_first_half_rate": 4.385,
+   "phrase_second_half_rate": 4.476
+  },
+  "pitch": {
+   "median_hz": 84.365,
+   "mean_hz": 83.73,
+   "p5_p95_st": 5.833,
+   "sd_st": 1.786,
+   "phrase_slope_st_s": -1.113,
+   "phrase_start_st": -1.881,
+   "phrase_end_drop_st": 2.64,
+   "phrase_range_st": 5.213,
+   "accents_per_word": 0.304,
+   "jitter_pct": 2.927
+  },
+  "loudness": {
+   "emphasis_db": 2.954,
+   "intensity_sd_db": 7.027,
+   "noise_floor_db_below_peak": 40.237
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 21.155,
+    "160Hz": 17.183,
+    "315Hz": 12.107,
+    "630Hz": 5.586,
+    "1250Hz": -3.35,
+    "2500Hz": -13.492,
+    "4000Hz": -17.461,
+    "6300Hz": -16.109,
+    "8000Hz": -19.105,
+    "10000Hz": -28.807
+   },
+   "alpha_ratio_db": -16.76,
+   "sibilance_db": -23.434,
+   "centroid_hz": 1552.368,
+   "F1": 404.917,
+   "F2": 1525.875,
+   "F3": 2593.363,
+   "hf_cutoff_hz": 10626.636
+  },
+  "quality": {
+   "hnr_db": 10.84,
+   "cpps_db": 7.604,
+   "shimmer_pct": 12.221,
+   "creak_end_frac": 0.32
+  },
+  "articulation": {
+   "onset_strength_mean": 1.785,
+   "onset_strength_p95": 6.019
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators. These are researchers,",
+    "words": 7.0,
+    "dur": 3.6,
+    "syl_rate": 3.333,
+    "slope_st_s": 0.444,
+    "start_st": -3.831,
+    "end_drop_st": -0.633,
+    "range_st": 4.59,
+    "accents_per_word": 0.286,
+    "first_half_rate": 3.571,
+    "second_half_rate": 3.261
+   },
+   {
+    "text": "people who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.12,
+    "syl_rate": 4.369,
+    "slope_st_s": -0.574,
+    "start_st": -0.924,
+    "end_drop_st": 2.448,
+    "range_st": 3.884,
+    "accents_per_word": 0.5,
+    "first_half_rate": 4.455,
+    "second_half_rate": 4.286
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.14,
+    "syl_rate": 5.607,
+    "slope_st_s": -3.21,
+    "start_st": -0.887,
+    "end_drop_st": 6.106,
+    "range_st": 7.163,
+    "accents_per_word": 0.125,
+    "first_half_rate": 5.128,
+    "second_half_rate": 5.882
+   }
+  ],
+  "lufs": -26.7,
+  "sim_real": 0.9038,
+  "sim_anchor": 0.8994,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.466,
+   "dur_ratio": 0.778,
+   "pause_mae_s": 0.017,
+   "max_pause_s": 0.8,
+   "f0_contour_corr": 0.633,
+   "f0_contour_rmse_st": 3.81
+  }
+ },
+ "voxbf16_r2_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r2_s41.wav",
+  "duration_s": 12.16,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 137.056,
+   "speech_rate_syl_s": 3.553,
+   "articulation_rate_syl_s": 4.855,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.481,
+   "pause_time_pct": 26.819,
+   "pause_median_s": 0.82,
+   "pause_p90_s": 0.867,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.86
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.204,
+   "function_word_s_per_syl": 0.256,
+   "phrase_final_lengthening": 0.683,
+   "phrase_first_half_rate": 4.044,
+   "phrase_second_half_rate": 5.933
+  },
+  "pitch": {
+   "median_hz": 84.515,
+   "mean_hz": 86.762,
+   "p5_p95_st": 8.748,
+   "sd_st": 2.426,
+   "phrase_slope_st_s": -2.628,
+   "phrase_start_st": -1.355,
+   "phrase_end_drop_st": 3.782,
+   "phrase_range_st": 5.7,
+   "accents_per_word": 0.406,
+   "jitter_pct": 3.136
+  },
+  "loudness": {
+   "emphasis_db": 1.41,
+   "intensity_sd_db": 6.741,
+   "noise_floor_db_below_peak": 43.259
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 19.931,
+    "160Hz": 17.898,
+    "315Hz": 13.269,
+    "630Hz": 5.536,
+    "1250Hz": -2.731,
+    "2500Hz": -12.379,
+    "4000Hz": -17.512,
+    "6300Hz": -15.834,
+    "8000Hz": -19.063,
+    "10000Hz": -28.962
+   },
+   "alpha_ratio_db": -16.253,
+   "sibilance_db": -23.496,
+   "centroid_hz": 1593.838,
+   "F1": 403.768,
+   "F2": 1575.143,
+   "F3": 2588.908,
+   "hf_cutoff_hz": 10637.402
+  },
+  "quality": {
+   "hnr_db": 11.053,
+   "cpps_db": 8.127,
+   "shimmer_pct": 13.434,
+   "creak_end_frac": 0.26
+  },
+  "articulation": {
+   "onset_strength_mean": 1.69,
+   "onset_strength_p95": 5.188
+  },
+  "transcript": "These are not commentators. These are researchers. People who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.72,
+    "syl_rate": 4.07,
+    "slope_st_s": -2.085,
+    "start_st": -4.194,
+    "end_drop_st": 1.377,
+    "range_st": 2.606,
+    "accents_per_word": 0.25,
+    "first_half_rate": 1.961,
+    "second_half_rate": 7.143
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 0.84,
+    "syl_rate": 5.952,
+    "slope_st_s": -3.223,
+    "start_st": -4.493,
+    "end_drop_st": 2.524,
+    "range_st": 4.179,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spent their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 3.88,
+    "syl_rate": 4.639,
+    "slope_st_s": -1.594,
+    "start_st": 0.624,
+    "end_drop_st": 4.88,
+    "range_st": 7.526,
+    "accents_per_word": 0.667,
+    "first_half_rate": 5.172,
+    "second_half_rate": 4.206
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.04,
+    "syl_rate": 5.882,
+    "slope_st_s": -3.612,
+    "start_st": 2.643,
+    "end_drop_st": 6.347,
+    "range_st": 8.49,
+    "accents_per_word": 0.375,
+    "first_half_rate": 5.0,
+    "second_half_rate": 6.452
+   }
+  ],
+  "lufs": -24.2,
+  "sim_real": 0.9187,
+  "sim_anchor": 0.9086,
+  "same_text": {
+   "words_matched": "27/27",
+   "word_dur_corr": 0.516,
+   "dur_ratio": 0.727,
+   "pause_mae_s": 0.056,
+   "max_pause_s": 1.26,
+   "f0_contour_corr": 0.567,
+   "f0_contour_rmse_st": 3.53
+  }
+ },
+ "voxbf16_r3_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r3_s11.wav",
+  "duration_s": 13.92,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 119.293,
+   "speech_rate_syl_s": 3.093,
+   "articulation_rate_syl_s": 4.106,
+   "pause_count": 7,
+   "pauses_per_10_words": 2.593,
+   "pause_time_pct": 24.669,
+   "pause_median_s": 0.36,
+   "pause_p90_s": 0.79,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.71
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 3,
+     "median_s": 0.23
+    }
+   },
+   "words_per_phrase": 9.0,
+   "phrase_count": 3,
+   "content_word_s_per_syl": 0.324,
+   "function_word_s_per_syl": 0.284,
+   "phrase_final_lengthening": 0.423,
+   "phrase_first_half_rate": 2.446,
+   "phrase_second_half_rate": 4.568
+  },
+  "pitch": {
+   "median_hz": 88.46,
+   "mean_hz": 90.972,
+   "p5_p95_st": 7.62,
+   "sd_st": 2.308,
+   "phrase_slope_st_s": -3.623,
+   "phrase_start_st": 0.788,
+   "phrase_end_drop_st": 6.048,
+   "phrase_range_st": 7.15,
+   "accents_per_word": 0.528,
+   "jitter_pct": 2.571
+  },
+  "loudness": {
+   "emphasis_db": 2.464,
+   "intensity_sd_db": 7.162,
+   "noise_floor_db_below_peak": 44.91
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 12.799,
+    "160Hz": 12.566,
+    "315Hz": 11.018,
+    "630Hz": 6.095,
+    "1250Hz": -3.001,
+    "2500Hz": -16.098,
+    "4000Hz": -22.808,
+    "6300Hz": -23.175,
+    "8000Hz": -25.228,
+    "10000Hz": -34.783
+   },
+   "alpha_ratio_db": -14.347,
+   "sibilance_db": -27.635,
+   "centroid_hz": 1513.899,
+   "F1": 380.896,
+   "F2": 1567.281,
+   "F3": 2564.194,
+   "hf_cutoff_hz": 10637.402
+  },
+  "quality": {
+   "hnr_db": 12.153,
+   "cpps_db": 8.923,
+   "shimmer_pct": 10.632,
+   "creak_end_frac": 0.2
+  },
+  "articulation": {
+   "onset_strength_mean": 1.74,
+   "onset_strength_p95": 6.133
+  },
+  "transcript": "These are not commentators. These are researchers. People who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.92,
+    "syl_rate": 3.646,
+    "slope_st_s": -4.345,
+    "start_st": 2.073,
+    "end_drop_st": 7.998,
+    "range_st": 8.342,
+    "accents_per_word": 0.75,
+    "first_half_rate": 2.083,
+    "second_half_rate": 5.208
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 0.92,
+    "syl_rate": 5.435,
+    "slope_st_s": -6.157,
+    "start_st": -0.686,
+    "end_drop_st": 4.75,
+    "range_st": 5.278,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+    "words": 20.0,
+    "dur": 9.16,
+    "syl_rate": 3.275,
+    "slope_st_s": -0.367,
+    "start_st": 0.978,
+    "end_drop_st": 5.395,
+    "range_st": 7.828,
+    "accents_per_word": 0.5,
+    "first_half_rate": 2.809,
+    "second_half_rate": 3.927
+   }
+  ],
+  "lufs": -22.5,
+  "sim_real": 0.8627,
+  "sim_anchor": 0.9407,
+  "same_text": {
+   "words_matched": "27/27",
+   "word_dur_corr": 0.714,
+   "dur_ratio": 0.961,
+   "pause_mae_s": 0.02,
+   "max_pause_s": 0.86,
+   "f0_contour_corr": 0.774,
+   "f0_contour_rmse_st": 2.98
+  }
+ },
+ "voxbf16_r3_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r3_s23.wav",
+  "duration_s": 10.88,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 154.286,
+   "speech_rate_syl_s": 4.0,
+   "articulation_rate_syl_s": 4.889,
+   "pause_count": 3,
+   "pauses_per_10_words": 1.111,
+   "pause_time_pct": 18.19,
+   "pause_median_s": 0.63,
+   "pause_p90_s": 0.758,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.63
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.213,
+   "function_word_s_per_syl": 0.215,
+   "phrase_final_lengthening": 0.617,
+   "phrase_first_half_rate": 4.479,
+   "phrase_second_half_rate": 5.802
+  },
+  "pitch": {
+   "median_hz": 84.688,
+   "mean_hz": 85.053,
+   "p5_p95_st": 5.806,
+   "sd_st": 1.866,
+   "phrase_slope_st_s": -3.06,
+   "phrase_start_st": -1.975,
+   "phrase_end_drop_st": 3.475,
+   "phrase_range_st": 5.122,
+   "accents_per_word": 0.365,
+   "jitter_pct": 2.793
+  },
+  "loudness": {
+   "emphasis_db": 2.979,
+   "intensity_sd_db": 6.785,
+   "noise_floor_db_below_peak": 42.511
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 18.976,
+    "160Hz": 17.674,
+    "315Hz": 14.837,
+    "630Hz": 10.181,
+    "1250Hz": -1.524,
+    "2500Hz": -12.273,
+    "4000Hz": -18.622,
+    "6300Hz": -17.27,
+    "8000Hz": -20.338,
+    "10000Hz": -30.346
+   },
+   "alpha_ratio_db": -15.858,
+   "sibilance_db": -25.569,
+   "centroid_hz": 1562.957,
+   "F1": 412.666,
+   "F2": 1547.954,
+   "F3": 2520.154,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 10.757,
+   "cpps_db": 8.513,
+   "shimmer_pct": 13.346,
+   "creak_end_frac": 0.22
+  },
+  "articulation": {
+   "onset_strength_mean": 1.821,
+   "onset_strength_p95": 5.989
+  },
+  "transcript": "These are not commentators. These are researchers. People who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.24,
+    "syl_rate": 5.645,
+    "slope_st_s": -3.521,
+    "start_st": -1.868,
+    "end_drop_st": 2.936,
+    "range_st": 4.87,
+    "accents_per_word": 0.5,
+    "first_half_rate": 4.0,
+    "second_half_rate": 6.757
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 0.8,
+    "syl_rate": 6.25,
+    "slope_st_s": -5.229,
+    "start_st": -3.67,
+    "end_drop_st": 2.615,
+    "range_st": 4.487,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.1,
+    "syl_rate": 4.39,
+    "slope_st_s": -1.317,
+    "start_st": -0.356,
+    "end_drop_st": 4.252,
+    "range_st": 6.006,
+    "accents_per_word": 0.25,
+    "first_half_rate": 4.891,
+    "second_half_rate": 3.982
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.08,
+    "syl_rate": 5.769,
+    "slope_st_s": -2.173,
+    "start_st": -2.005,
+    "end_drop_st": 4.096,
+    "range_st": 5.127,
+    "accents_per_word": 0.375,
+    "first_half_rate": 4.545,
+    "second_half_rate": 6.667
+   }
+  ],
+  "lufs": -24.3,
+  "sim_real": 0.908,
+  "sim_anchor": 0.9156,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.674,
+   "dur_ratio": 0.708,
+   "pause_mae_s": 0.02,
+   "max_pause_s": 0.84,
+   "f0_contour_corr": 0.729,
+   "f0_contour_rmse_st": 3.66
+  }
+ },
+ "voxbf16_r3_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_bf16/voxbf16_r3_s41.wav",
+  "duration_s": 10.72,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 154.58,
+   "speech_rate_syl_s": 4.008,
+   "articulation_rate_syl_s": 5.276,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.481,
+   "pause_time_pct": 24.046,
+   "pause_median_s": 0.65,
+   "pause_p90_s": 0.821,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.73
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.196,
+   "function_word_s_per_syl": 0.216,
+   "phrase_final_lengthening": 0.665,
+   "phrase_first_half_rate": 4.227,
+   "phrase_second_half_rate": 6.491
+  },
+  "pitch": {
+   "median_hz": 87.846,
+   "mean_hz": 89.021,
+   "p5_p95_st": 8.939,
+   "sd_st": 2.4,
+   "phrase_slope_st_s": -3.991,
+   "phrase_start_st": 0.536,
+   "phrase_end_drop_st": 5.454,
+   "phrase_range_st": 7.301,
+   "accents_per_word": 0.521,
+   "jitter_pct": 2.818
+  },
+  "loudness": {
+   "emphasis_db": 2.779,
+   "intensity_sd_db": 6.529,
+   "noise_floor_db_below_peak": 43.523
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 17.357,
+    "160Hz": 16.695,
+    "315Hz": 14.281,
+    "630Hz": 8.638,
+    "1250Hz": -1.097,
+    "2500Hz": -12.511,
+    "4000Hz": -17.982,
+    "6300Hz": -17.743,
+    "8000Hz": -19.992,
+    "10000Hz": -29.86
+   },
+   "alpha_ratio_db": -15.156,
+   "sibilance_db": -25.651,
+   "centroid_hz": 1554.005,
+   "F1": 414.292,
+   "F2": 1534.692,
+   "F3": 2461.424,
+   "hf_cutoff_hz": 10637.402
+  },
+  "quality": {
+   "hnr_db": 11.186,
+   "cpps_db": 8.696,
+   "shimmer_pct": 12.62,
+   "creak_end_frac": 0.2
+  },
+  "articulation": {
+   "onset_strength_mean": 1.826,
+   "onset_strength_p95": 5.77
+  },
+  "transcript": "These are not commentators. These are researchers. People who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.46,
+    "syl_rate": 4.795,
+    "slope_st_s": -6.202,
+    "start_st": -0.765,
+    "end_drop_st": 6.16,
+    "range_st": 7.013,
+    "accents_per_word": 0.5,
+    "first_half_rate": 2.632,
+    "second_half_rate": 7.143
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 0.76,
+    "syl_rate": 6.579,
+    "slope_st_s": -3.705,
+    "start_st": -0.138,
+    "end_drop_st": 3.513,
+    "range_st": 5.608,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 3.82,
+    "syl_rate": 4.712,
+    "slope_st_s": -1.405,
+    "start_st": 0.721,
+    "end_drop_st": 4.292,
+    "range_st": 7.423,
+    "accents_per_word": 0.75,
+    "first_half_rate": 4.787,
+    "second_half_rate": 4.639
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.8,
+    "syl_rate": 6.667,
+    "slope_st_s": -4.653,
+    "start_st": 2.328,
+    "end_drop_st": 7.852,
+    "range_st": 9.16,
+    "accents_per_word": 0.5,
+    "first_half_rate": 5.263,
+    "second_half_rate": 7.692
+   }
+  ],
+  "lufs": -22.6,
+  "sim_real": 0.8979,
+  "sim_anchor": 0.9329,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.593,
+   "dur_ratio": 0.674,
+   "pause_mae_s": 0.034,
+   "max_pause_s": 1.02,
+   "f0_contour_corr": 0.698,
+   "f0_contour_rmse_st": 3.37
+  }
+ },
+ "voxfp32_r1_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r1_s11.wav",
+  "duration_s": 10.72,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 155.172,
+   "speech_rate_syl_s": 4.023,
+   "articulation_rate_syl_s": 5.06,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.481,
+   "pause_time_pct": 20.498,
+   "pause_median_s": 0.54,
+   "pause_p90_s": 0.787,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 1,
+     "median_s": 0.85
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 2,
+     "median_s": 0.325
+    }
+   },
+   "words_per_phrase": 13.5,
+   "phrase_count": 2,
+   "content_word_s_per_syl": 0.226,
+   "function_word_s_per_syl": 0.238,
+   "phrase_final_lengthening": 0.55,
+   "phrase_first_half_rate": 5.249,
+   "phrase_second_half_rate": 5.424
+  },
+  "pitch": {
+   "median_hz": 110.299,
+   "mean_hz": 110.622,
+   "p5_p95_st": 11.278,
+   "sd_st": 3.459,
+   "phrase_slope_st_s": -2.351,
+   "phrase_start_st": 5.145,
+   "phrase_end_drop_st": 5.029,
+   "phrase_range_st": 9.805,
+   "accents_per_word": 0.477,
+   "jitter_pct": 3.464
+  },
+  "loudness": {
+   "emphasis_db": 3.268,
+   "intensity_sd_db": 6.885,
+   "noise_floor_db_below_peak": 48.562
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 14.601,
+    "160Hz": 18.894,
+    "315Hz": 19.068,
+    "630Hz": 10.362,
+    "1250Hz": -2.411,
+    "2500Hz": -15.138,
+    "4000Hz": -18.878,
+    "6300Hz": -16.267,
+    "8000Hz": -18.982,
+    "10000Hz": -28.557
+   },
+   "alpha_ratio_db": -20.029,
+   "sibilance_db": -27.203,
+   "centroid_hz": 1381.885,
+   "F1": 383.505,
+   "F2": 1466.325,
+   "F3": 2652.866,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 10.727,
+   "cpps_db": 8.722,
+   "shimmer_pct": 12.017,
+   "creak_end_frac": 0.06
+  },
+  "articulation": {
+   "onset_strength_mean": 1.768,
+   "onset_strength_p95": 6.504
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom.",
+    "words": 19.0,
+    "dur": 7.74,
+    "syl_rate": 3.876,
+    "slope_st_s": -0.803,
+    "start_st": 3.351,
+    "end_drop_st": 6.073,
+    "range_st": 11.099,
+    "accents_per_word": 0.579,
+    "first_half_rate": 4.438,
+    "second_half_rate": 3.44
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.74,
+    "syl_rate": 6.897,
+    "slope_st_s": -3.899,
+    "start_st": 6.938,
+    "end_drop_st": 3.984,
+    "range_st": 8.512,
+    "accents_per_word": 0.375,
+    "first_half_rate": 6.061,
+    "second_half_rate": 7.407
+   }
+  ],
+  "lufs": -21.8,
+  "sim_real": 0.8963,
+  "sim_anchor": 0.9315,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.532,
+   "dur_ratio": 0.762,
+   "pause_mae_s": 0.026,
+   "max_pause_s": 0.96,
+   "f0_contour_corr": 0.595,
+   "f0_contour_rmse_st": 4.03
+  }
+ },
+ "voxfp32_r1_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r1_s23.wav",
+  "duration_s": 14.08,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 117.904,
+   "speech_rate_syl_s": 3.057,
+   "articulation_rate_syl_s": 4.183,
+   "pause_count": 6,
+   "pauses_per_10_words": 2.222,
+   "pause_time_pct": 26.929,
+   "pause_median_s": 0.605,
+   "pause_p90_s": 0.715,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.64
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.67
+    },
+    "no_punct": {
+     "n": 2,
+     "median_s": 0.59
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.267,
+   "function_word_s_per_syl": 0.355,
+   "phrase_final_lengthening": 0.513,
+   "phrase_first_half_rate": 2.77,
+   "phrase_second_half_rate": 5.398
+  },
+  "pitch": {
+   "median_hz": 87.869,
+   "mean_hz": 92.93,
+   "p5_p95_st": 10.548,
+   "sd_st": 3.399,
+   "phrase_slope_st_s": -2.765,
+   "phrase_start_st": 2.701,
+   "phrase_end_drop_st": 7.172,
+   "phrase_range_st": 11.281,
+   "accents_per_word": 0.604,
+   "jitter_pct": 3.517
+  },
+  "loudness": {
+   "emphasis_db": 3.479,
+   "intensity_sd_db": 7.066,
+   "noise_floor_db_below_peak": 45.723
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 18.353,
+    "160Hz": 16.618,
+    "315Hz": 14.47,
+    "630Hz": 7.0,
+    "1250Hz": -3.059,
+    "2500Hz": -16.28,
+    "4000Hz": -21.056,
+    "6300Hz": -18.103,
+    "8000Hz": -21.039,
+    "10000Hz": -30.582
+   },
+   "alpha_ratio_db": -17.876,
+   "sibilance_db": -26.184,
+   "centroid_hz": 1482.599,
+   "F1": 389.947,
+   "F2": 1487.636,
+   "F3": 2595.194,
+   "hf_cutoff_hz": 10648.169
+  },
+  "quality": {
+   "hnr_db": 10.948,
+   "cpps_db": 7.608,
+   "shimmer_pct": 11.448,
+   "creak_end_frac": 0.24
+  },
+  "articulation": {
+   "onset_strength_mean": 1.627,
+   "onset_strength_p95": 5.962
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 2.64,
+    "syl_rate": 2.652,
+    "slope_st_s": -4.769,
+    "start_st": 5.676,
+    "end_drop_st": 10.811,
+    "range_st": 18.204,
+    "accents_per_word": 0.75,
+    "first_half_rate": 1.075,
+    "second_half_rate": 6.41
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.86,
+    "syl_rate": 5.814,
+    "slope_st_s": -0.584,
+    "start_st": 1.305,
+    "end_drop_st": 3.088,
+    "range_st": 7.525,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 5.5,
+    "syl_rate": 3.273,
+    "slope_st_s": -0.821,
+    "start_st": -0.595,
+    "end_drop_st": 4.539,
+    "range_st": 7.034,
+    "accents_per_word": 0.833,
+    "first_half_rate": 2.98,
+    "second_half_rate": 3.629
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.24,
+    "syl_rate": 5.357,
+    "slope_st_s": -4.889,
+    "start_st": 4.417,
+    "end_drop_st": 10.251,
+    "range_st": 12.361,
+    "accents_per_word": 0.5,
+    "first_half_rate": 4.255,
+    "second_half_rate": 6.154
+   }
+  ],
+  "lufs": -23.4,
+  "sim_real": 0.9268,
+  "sim_anchor": 0.9605,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.302,
+   "dur_ratio": 0.97,
+   "pause_mae_s": 0.025,
+   "max_pause_s": 0.86,
+   "f0_contour_corr": 0.66,
+   "f0_contour_rmse_st": 3.74
+  }
+ },
+ "voxfp32_r1_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r1_s41.wav",
+  "duration_s": 14.4,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 115.385,
+   "speech_rate_syl_s": 2.991,
+   "articulation_rate_syl_s": 4.187,
+   "pause_count": 8,
+   "pauses_per_10_words": 2.963,
+   "pause_time_pct": 28.561,
+   "pause_median_s": 0.5,
+   "pause_p90_s": 0.715,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.74
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.58
+    },
+    "no_punct": {
+     "n": 4,
+     "median_s": 0.315
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.292,
+   "function_word_s_per_syl": 0.32,
+   "phrase_final_lengthening": 0.441,
+   "phrase_first_half_rate": 3.185,
+   "phrase_second_half_rate": 5.457
+  },
+  "pitch": {
+   "median_hz": 94.601,
+   "mean_hz": 102.799,
+   "p5_p95_st": 13.01,
+   "sd_st": 3.757,
+   "phrase_slope_st_s": 4.093,
+   "phrase_start_st": -0.02,
+   "phrase_end_drop_st": -1.664,
+   "phrase_range_st": 9.938,
+   "accents_per_word": 0.75,
+   "jitter_pct": 2.953
+  },
+  "loudness": {
+   "emphasis_db": 2.538,
+   "intensity_sd_db": 6.936,
+   "noise_floor_db_below_peak": 46.632
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 19.396,
+    "160Hz": 19.951,
+    "315Hz": 17.449,
+    "630Hz": 10.145,
+    "1250Hz": -1.473,
+    "2500Hz": -13.696,
+    "4000Hz": -17.723,
+    "6300Hz": -16.2,
+    "8000Hz": -18.973,
+    "10000Hz": -28.295
+   },
+   "alpha_ratio_db": -18.868,
+   "sibilance_db": -26.71,
+   "centroid_hz": 1605.226,
+   "F1": 401.338,
+   "F2": 1518.663,
+   "F3": 2614.484,
+   "hf_cutoff_hz": 10626.636
+  },
+  "quality": {
+   "hnr_db": 11.711,
+   "cpps_db": 8.414,
+   "shimmer_pct": 11.974,
+   "creak_end_frac": 0.19
+  },
+  "articulation": {
+   "onset_strength_mean": 1.596,
+   "onset_strength_p95": 5.56
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.74,
+    "syl_rate": 4.023,
+    "slope_st_s": 9.131,
+    "start_st": -3.088,
+    "end_drop_st": -9.289,
+    "range_st": 10.418,
+    "accents_per_word": 0.5,
+    "first_half_rate": 1.923,
+    "second_half_rate": 7.143
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.96,
+    "syl_rate": 5.208,
+    "slope_st_s": 11.111,
+    "start_st": -0.909,
+    "end_drop_st": -9.509,
+    "range_st": 12.939,
+    "accents_per_word": 1.0,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 6.26,
+    "syl_rate": 2.875,
+    "slope_st_s": -0.772,
+    "start_st": 2.877,
+    "end_drop_st": 6.126,
+    "range_st": 7.416,
+    "accents_per_word": 1.0,
+    "first_half_rate": 2.98,
+    "second_half_rate": 2.778
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.1,
+    "syl_rate": 5.714,
+    "slope_st_s": -3.097,
+    "start_st": 1.04,
+    "end_drop_st": 6.014,
+    "range_st": 8.978,
+    "accents_per_word": 0.5,
+    "first_half_rate": 4.651,
+    "second_half_rate": 6.452
+   }
+  ],
+  "lufs": -22.9,
+  "sim_real": 0.8917,
+  "sim_anchor": 0.9593,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.528,
+   "dur_ratio": 0.957,
+   "pause_mae_s": 0.044,
+   "max_pause_s": 1.1,
+   "f0_contour_corr": 0.413,
+   "f0_contour_rmse_st": 4.14
+  }
+ },
+ "voxfp32_r2_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r2_s11.wav",
+  "duration_s": 12.48,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 133.005,
+   "speech_rate_syl_s": 3.448,
+   "articulation_rate_syl_s": 4.682,
+   "pause_count": 6,
+   "pauses_per_10_words": 2.222,
+   "pause_time_pct": 26.355,
+   "pause_median_s": 0.395,
+   "pause_p90_s": 0.965,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.915
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.56
+    },
+    "no_punct": {
+     "n": 2,
+     "median_s": 0.245
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.235,
+   "function_word_s_per_syl": 0.24,
+   "phrase_final_lengthening": 0.541,
+   "phrase_first_half_rate": 3.916,
+   "phrase_second_half_rate": 5.946
+  },
+  "pitch": {
+   "median_hz": 86.005,
+   "mean_hz": 90.221,
+   "p5_p95_st": 9.979,
+   "sd_st": 2.841,
+   "phrase_slope_st_s": -2.465,
+   "phrase_start_st": 1.072,
+   "phrase_end_drop_st": 5.368,
+   "phrase_range_st": 7.841,
+   "accents_per_word": 0.542,
+   "jitter_pct": 3.637
+  },
+  "loudness": {
+   "emphasis_db": 2.252,
+   "intensity_sd_db": 6.761,
+   "noise_floor_db_below_peak": 46.305
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 19.099,
+    "160Hz": 16.874,
+    "315Hz": 13.185,
+    "630Hz": 6.461,
+    "1250Hz": -3.472,
+    "2500Hz": -13.269,
+    "4000Hz": -17.952,
+    "6300Hz": -18.831,
+    "8000Hz": -21.486,
+    "10000Hz": -31.077
+   },
+   "alpha_ratio_db": -16.331,
+   "sibilance_db": -25.475,
+   "centroid_hz": 1459.673,
+   "F1": 388.385,
+   "F2": 1607.929,
+   "F3": 2593.245,
+   "hf_cutoff_hz": 10637.402
+  },
+  "quality": {
+   "hnr_db": 10.365,
+   "cpps_db": 7.575,
+   "shimmer_pct": 13.159,
+   "creak_end_frac": 0.17
+  },
+  "articulation": {
+   "onset_strength_mean": 1.729,
+   "onset_strength_p95": 6.157
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.46,
+    "syl_rate": 4.795,
+    "slope_st_s": -3.649,
+    "start_st": -0.017,
+    "end_drop_st": 3.269,
+    "range_st": 4.942,
+    "accents_per_word": 0.5,
+    "first_half_rate": 2.703,
+    "second_half_rate": 6.944
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.88,
+    "syl_rate": 5.682,
+    "slope_st_s": -0.414,
+    "start_st": 0.324,
+    "end_drop_st": 3.586,
+    "range_st": 5.736,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.78,
+    "syl_rate": 3.766,
+    "slope_st_s": -1.237,
+    "start_st": 0.671,
+    "end_drop_st": 5.606,
+    "range_st": 10.291,
+    "accents_per_word": 0.833,
+    "first_half_rate": 3.782,
+    "second_half_rate": 3.75
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.88,
+    "syl_rate": 6.383,
+    "slope_st_s": -4.56,
+    "start_st": 3.311,
+    "end_drop_st": 9.011,
+    "range_st": 10.394,
+    "accents_per_word": 0.5,
+    "first_half_rate": 5.263,
+    "second_half_rate": 7.143
+   }
+  ],
+  "lufs": -24.5,
+  "sim_real": 0.8935,
+  "sim_anchor": 0.9181,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.614,
+   "dur_ratio": 0.776,
+   "pause_mae_s": 0.052,
+   "max_pause_s": 1.46,
+   "f0_contour_corr": 0.856,
+   "f0_contour_rmse_st": 2.63
+  }
+ },
+ "voxfp32_r2_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r2_s23.wav",
+  "duration_s": 10.72,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 156.371,
+   "speech_rate_syl_s": 4.054,
+   "articulation_rate_syl_s": 5.283,
+   "pause_count": 6,
+   "pauses_per_10_words": 2.222,
+   "pause_time_pct": 23.263,
+   "pause_median_s": 0.335,
+   "pause_p90_s": 0.625,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.305
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.85
+    },
+    "no_punct": {
+     "n": 2,
+     "median_s": 0.275
+    }
+   },
+   "words_per_phrase": 9.0,
+   "phrase_count": 3,
+   "content_word_s_per_syl": 0.233,
+   "function_word_s_per_syl": 0.204,
+   "phrase_final_lengthening": 0.443,
+   "phrase_first_half_rate": 4.087,
+   "phrase_second_half_rate": 6.344
+  },
+  "pitch": {
+   "median_hz": 85.589,
+   "mean_hz": 85.144,
+   "p5_p95_st": 7.015,
+   "sd_st": 2.064,
+   "phrase_slope_st_s": -2.265,
+   "phrase_start_st": -2.733,
+   "phrase_end_drop_st": 2.425,
+   "phrase_range_st": 4.602,
+   "accents_per_word": 0.35,
+   "jitter_pct": 3.343
+  },
+  "loudness": {
+   "emphasis_db": 1.466,
+   "intensity_sd_db": 6.736,
+   "noise_floor_db_below_peak": 42.151
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 21.721,
+    "160Hz": 18.25,
+    "315Hz": 14.602,
+    "630Hz": 7.724,
+    "1250Hz": -2.446,
+    "2500Hz": -10.825,
+    "4000Hz": -14.729,
+    "6300Hz": -14.088,
+    "8000Hz": -17.619,
+    "10000Hz": -27.785
+   },
+   "alpha_ratio_db": -16.672,
+   "sibilance_db": -22.77,
+   "centroid_hz": 1660.269,
+   "F1": 405.246,
+   "F2": 1609.96,
+   "F3": 2580.326,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 10.457,
+   "cpps_db": 7.701,
+   "shimmer_pct": 13.819,
+   "creak_end_frac": 0.213
+  },
+  "articulation": {
+   "onset_strength_mean": 1.804,
+   "onset_strength_p95": 6.401
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.3,
+    "syl_rate": 5.385,
+    "slope_st_s": -3.911,
+    "start_st": -3.663,
+    "end_drop_st": 2.116,
+    "range_st": 3.253,
+    "accents_per_word": 0.0,
+    "first_half_rate": 3.03,
+    "second_half_rate": 7.812
+   },
+   {
+    "text": "These are researchers, people who spend their careers studying how free societies lose their freedom.",
+    "words": 15.0,
+    "dur": 6.06,
+    "syl_rate": 3.795,
+    "slope_st_s": -0.15,
+    "start_st": -2.374,
+    "end_drop_st": 0.138,
+    "range_st": 5.03,
+    "accents_per_word": 0.8,
+    "first_half_rate": 3.968,
+    "second_half_rate": 3.672
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.82,
+    "syl_rate": 6.593,
+    "slope_st_s": -2.734,
+    "start_st": -2.161,
+    "end_drop_st": 5.022,
+    "range_st": 5.524,
+    "accents_per_word": 0.25,
+    "first_half_rate": 5.263,
+    "second_half_rate": 7.547
+   }
+  ],
+  "lufs": -25.9,
+  "sim_real": 0.8759,
+  "sim_anchor": 0.8987,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.606,
+   "dur_ratio": 0.722,
+   "pause_mae_s": 0.024,
+   "max_pause_s": 0.8,
+   "f0_contour_corr": 0.45,
+   "f0_contour_rmse_st": 4.29
+  }
+ },
+ "voxfp32_r2_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r2_s41.wav",
+  "duration_s": 11.84,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 140.625,
+   "speech_rate_syl_s": 3.646,
+   "articulation_rate_syl_s": 4.767,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.481,
+   "pause_time_pct": 23.524,
+   "pause_median_s": 0.695,
+   "pause_p90_s": 0.807,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.73
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.201,
+   "function_word_s_per_syl": 0.253,
+   "phrase_final_lengthening": 0.69,
+   "phrase_first_half_rate": 3.909,
+   "phrase_second_half_rate": 6.191
+  },
+  "pitch": {
+   "median_hz": 78.762,
+   "mean_hz": 81.145,
+   "p5_p95_st": 6.546,
+   "sd_st": 1.999,
+   "phrase_slope_st_s": -2.467,
+   "phrase_start_st": -2.156,
+   "phrase_end_drop_st": 3.182,
+   "phrase_range_st": 5.242,
+   "accents_per_word": 0.417,
+   "jitter_pct": 3.271
+  },
+  "loudness": {
+   "emphasis_db": 1.672,
+   "intensity_sd_db": 6.707,
+   "noise_floor_db_below_peak": 41.506
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 20.077,
+    "160Hz": 17.579,
+    "315Hz": 11.955,
+    "630Hz": 5.04,
+    "1250Hz": -3.501,
+    "2500Hz": -13.274,
+    "4000Hz": -19.819,
+    "6300Hz": -18.507,
+    "8000Hz": -22.359,
+    "10000Hz": -32.327
+   },
+   "alpha_ratio_db": -16.411,
+   "sibilance_db": -25.237,
+   "centroid_hz": 1471.776,
+   "F1": 412.949,
+   "F2": 1547.654,
+   "F3": 2569.294,
+   "hf_cutoff_hz": 10637.402
+  },
+  "quality": {
+   "hnr_db": 9.985,
+   "cpps_db": 7.566,
+   "shimmer_pct": 12.916,
+   "creak_end_frac": 0.23
+  },
+  "articulation": {
+   "onset_strength_mean": 1.756,
+   "onset_strength_p95": 5.727
+  },
+  "transcript": "These are not commentators. These are researchers. People who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.72,
+    "syl_rate": 4.07,
+    "slope_st_s": -2.06,
+    "start_st": -4.179,
+    "end_drop_st": 1.373,
+    "range_st": 2.682,
+    "accents_per_word": 0.25,
+    "first_half_rate": 1.961,
+    "second_half_rate": 7.143
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 0.86,
+    "syl_rate": 5.814,
+    "slope_st_s": -2.836,
+    "start_st": -4.408,
+    "end_drop_st": 1.881,
+    "range_st": 4.064,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 3.8,
+    "syl_rate": 4.737,
+    "slope_st_s": -0.93,
+    "start_st": -1.672,
+    "end_drop_st": 2.897,
+    "range_st": 5.697,
+    "accents_per_word": 0.583,
+    "first_half_rate": 5.114,
+    "second_half_rate": 4.412
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.0,
+    "syl_rate": 6.0,
+    "slope_st_s": -4.043,
+    "start_st": 1.635,
+    "end_drop_st": 6.575,
+    "range_st": 8.525,
+    "accents_per_word": 0.5,
+    "first_half_rate": 4.651,
+    "second_half_rate": 7.018
+   }
+  ],
+  "lufs": -26.0,
+  "sim_real": 0.8962,
+  "sim_anchor": 0.8969,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.514,
+   "dur_ratio": 0.721,
+   "pause_mae_s": 0.05,
+   "max_pause_s": 1.26,
+   "f0_contour_corr": 0.632,
+   "f0_contour_rmse_st": 3.42
+  }
+ },
+ "voxfp32_r3_s11": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r3_s11.wav",
+  "duration_s": 12.32,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 135.0,
+   "speech_rate_syl_s": 3.5,
+   "articulation_rate_syl_s": 4.426,
+   "pause_count": 5,
+   "pauses_per_10_words": 1.852,
+   "pause_time_pct": 20.917,
+   "pause_median_s": 0.37,
+   "pause_p90_s": 0.726,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.72
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 1,
+     "median_s": 0.37
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.248,
+   "function_word_s_per_syl": 0.267,
+   "phrase_final_lengthening": 0.541,
+   "phrase_first_half_rate": 3.29,
+   "phrase_second_half_rate": 5.704
+  },
+  "pitch": {
+   "median_hz": 89.424,
+   "mean_hz": 90.736,
+   "p5_p95_st": 7.647,
+   "sd_st": 2.283,
+   "phrase_slope_st_s": -2.679,
+   "phrase_start_st": 0.566,
+   "phrase_end_drop_st": 4.236,
+   "phrase_range_st": 7.349,
+   "accents_per_word": 0.542,
+   "jitter_pct": 2.796
+  },
+  "loudness": {
+   "emphasis_db": 2.966,
+   "intensity_sd_db": 6.766,
+   "noise_floor_db_below_peak": 43.496
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 13.419,
+    "160Hz": 12.87,
+    "315Hz": 11.509,
+    "630Hz": 6.375,
+    "1250Hz": -2.853,
+    "2500Hz": -14.684,
+    "4000Hz": -20.886,
+    "6300Hz": -22.913,
+    "8000Hz": -25.387,
+    "10000Hz": -34.923
+   },
+   "alpha_ratio_db": -14.109,
+   "sibilance_db": -26.787,
+   "centroid_hz": 1499.082,
+   "F1": 396.75,
+   "F2": 1523.089,
+   "F3": 2529.753,
+   "hf_cutoff_hz": 10615.869
+  },
+  "quality": {
+   "hnr_db": 11.802,
+   "cpps_db": 9.323,
+   "shimmer_pct": 11.453,
+   "creak_end_frac": 0.31
+  },
+  "articulation": {
+   "onset_strength_mean": 1.841,
+   "onset_strength_p95": 6.36
+  },
+  "transcript": "These are not commentators. These are researchers. People who spent their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.62,
+    "syl_rate": 4.321,
+    "slope_st_s": -0.083,
+    "start_st": 1.936,
+    "end_drop_st": 2.289,
+    "range_st": 7.479,
+    "accents_per_word": 0.5,
+    "first_half_rate": 2.273,
+    "second_half_rate": 6.757
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 0.94,
+    "syl_rate": 5.319,
+    "slope_st_s": -6.273,
+    "start_st": -0.586,
+    "end_drop_st": 5.015,
+    "range_st": 5.367,
+    "accents_per_word": 0.333,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spent their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.84,
+    "syl_rate": 3.719,
+    "slope_st_s": -0.836,
+    "start_st": 0.044,
+    "end_drop_st": 3.442,
+    "range_st": 7.428,
+    "accents_per_word": 0.833,
+    "first_half_rate": 3.75,
+    "second_half_rate": 3.689
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.24,
+    "syl_rate": 5.357,
+    "slope_st_s": -3.523,
+    "start_st": 0.871,
+    "end_drop_st": 6.196,
+    "range_st": 9.121,
+    "accents_per_word": 0.5,
+    "first_half_rate": 3.846,
+    "second_half_rate": 6.667
+   }
+  ],
+  "lufs": -22.2,
+  "sim_real": 0.8973,
+  "sim_anchor": 0.9306,
+  "same_text": {
+   "words_matched": "27/27",
+   "word_dur_corr": 0.561,
+   "dur_ratio": 0.827,
+   "pause_mae_s": 0.021,
+   "max_pause_s": 0.88,
+   "f0_contour_corr": 0.814,
+   "f0_contour_rmse_st": 3.19
+  }
+ },
+ "voxfp32_r3_s23": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r3_s23.wav",
+  "duration_s": 11.04,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 151.119,
+   "speech_rate_syl_s": 3.918,
+   "articulation_rate_syl_s": 4.828,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.481,
+   "pause_time_pct": 18.843,
+   "pause_median_s": 0.55,
+   "pause_p90_s": 0.694,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 2,
+     "median_s": 0.55
+    },
+    "comma": {
+     "n": 1,
+     "median_s": 0.73
+    },
+    "no_punct": {
+     "n": 1,
+     "median_s": 0.19
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.223,
+   "function_word_s_per_syl": 0.216,
+   "phrase_final_lengthening": 0.618,
+   "phrase_first_half_rate": 4.72,
+   "phrase_second_half_rate": 5.249
+  },
+  "pitch": {
+   "median_hz": 86.53,
+   "mean_hz": 87.765,
+   "p5_p95_st": 6.366,
+   "sd_st": 1.96,
+   "phrase_slope_st_s": -1.7,
+   "phrase_start_st": -0.931,
+   "phrase_end_drop_st": 2.711,
+   "phrase_range_st": 5.257,
+   "accents_per_word": 0.604,
+   "jitter_pct": 3.129
+  },
+  "loudness": {
+   "emphasis_db": 1.786,
+   "intensity_sd_db": 6.563,
+   "noise_floor_db_below_peak": 42.721
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 16.429,
+    "160Hz": 14.716,
+    "315Hz": 12.705,
+    "630Hz": 9.67,
+    "1250Hz": -1.687,
+    "2500Hz": -13.572,
+    "4000Hz": -19.659,
+    "6300Hz": -18.609,
+    "8000Hz": -21.239,
+    "10000Hz": -31.01
+   },
+   "alpha_ratio_db": -14.874,
+   "sibilance_db": -25.229,
+   "centroid_hz": 1587.45,
+   "F1": 430.426,
+   "F2": 1510.633,
+   "F3": 2457.084,
+   "hf_cutoff_hz": 10626.636
+  },
+  "quality": {
+   "hnr_db": 9.824,
+   "cpps_db": 8.608,
+   "shimmer_pct": 12.655,
+   "creak_end_frac": 0.38
+  },
+  "articulation": {
+   "onset_strength_mean": 1.893,
+   "onset_strength_p95": 6.384
+  },
+  "transcript": "These are not commentators. These are researchers, people who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.26,
+    "syl_rate": 5.556,
+    "slope_st_s": -4.168,
+    "start_st": -1.768,
+    "end_drop_st": 4.981,
+    "range_st": 5.289,
+    "accents_per_word": 0.25,
+    "first_half_rate": 4.167,
+    "second_half_rate": 6.41
+   },
+   {
+    "text": "These are researchers,",
+    "words": 3.0,
+    "dur": 0.8,
+    "syl_rate": 6.25,
+    "slope_st_s": -1.047,
+    "start_st": 0.104,
+    "end_drop_st": 1.747,
+    "range_st": 3.114,
+    "accents_per_word": 0.667,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "people who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 4.1,
+    "syl_rate": 4.39,
+    "slope_st_s": -0.181,
+    "start_st": -2.858,
+    "end_drop_st": 0.795,
+    "range_st": 5.675,
+    "accents_per_word": 0.75,
+    "first_half_rate": 5.233,
+    "second_half_rate": 3.782
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 2.28,
+    "syl_rate": 5.263,
+    "slope_st_s": -1.405,
+    "start_st": 0.799,
+    "end_drop_st": 3.32,
+    "range_st": 6.949,
+    "accents_per_word": 0.75,
+    "first_half_rate": 4.762,
+    "second_half_rate": 5.556
+   }
+  ],
+  "lufs": -23.3,
+  "sim_real": 0.8871,
+  "sim_anchor": 0.9218,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.728,
+   "dur_ratio": 0.728,
+   "pause_mae_s": 0.017,
+   "max_pause_s": 0.8,
+   "f0_contour_corr": 0.567,
+   "f0_contour_rmse_st": 3.84
+  }
+ },
+ "voxfp32_r3_s41": {
+  "file": "/home/trijya-7/rohit_voice_clone/test1207/vox_fp32/voxfp32_r3_s41.wav",
+  "duration_s": 11.04,
+  "words": 27,
+  "syllables": 42,
+  "pace": {
+   "wpm": 152.542,
+   "speech_rate_syl_s": 3.955,
+   "articulation_rate_syl_s": 5.224,
+   "pause_count": 4,
+   "pauses_per_10_words": 1.481,
+   "pause_time_pct": 24.294,
+   "pause_median_s": 0.665,
+   "pause_p90_s": 0.842,
+   "pause_by_location": {
+    "full_stop": {
+     "n": 3,
+     "median_s": 0.73
+    },
+    "comma": {
+     "n": 0,
+     "median_s": null
+    },
+    "no_punct": {
+     "n": 0,
+     "median_s": null
+    }
+   },
+   "words_per_phrase": 6.75,
+   "phrase_count": 4,
+   "content_word_s_per_syl": 0.199,
+   "function_word_s_per_syl": 0.22,
+   "phrase_final_lengthening": 0.645,
+   "phrase_first_half_rate": 4.134,
+   "phrase_second_half_rate": 6.2
+  },
+  "pitch": {
+   "median_hz": 89.202,
+   "mean_hz": 90.669,
+   "p5_p95_st": 8.776,
+   "sd_st": 2.417,
+   "phrase_slope_st_s": -4.49,
+   "phrase_start_st": 0.388,
+   "phrase_end_drop_st": 5.449,
+   "phrase_range_st": 7.371,
+   "accents_per_word": 0.448,
+   "jitter_pct": 2.882
+  },
+  "loudness": {
+   "emphasis_db": 2.213,
+   "intensity_sd_db": 6.658,
+   "noise_floor_db_below_peak": 43.2
+  },
+  "timbre": {
+   "ltas_db_re_1k": {
+    "80Hz": 16.314,
+    "160Hz": 15.814,
+    "315Hz": 14.252,
+    "630Hz": 8.028,
+    "1250Hz": -1.312,
+    "2500Hz": -12.537,
+    "4000Hz": -18.385,
+    "6300Hz": -18.215,
+    "8000Hz": -20.365,
+    "10000Hz": -30.308
+   },
+   "alpha_ratio_db": -14.655,
+   "sibilance_db": -25.709,
+   "centroid_hz": 1569.696,
+   "F1": 406.014,
+   "F2": 1565.125,
+   "F3": 2472.545,
+   "hf_cutoff_hz": 10626.636
+  },
+  "quality": {
+   "hnr_db": 11.501,
+   "cpps_db": 8.749,
+   "shimmer_pct": 12.111,
+   "creak_end_frac": 0.21
+  },
+  "articulation": {
+   "onset_strength_mean": 1.819,
+   "onset_strength_p95": 6.397
+  },
+  "transcript": "These are not commentators. These are researchers. People who spend their careers studying how free societies lose their freedom. I'm not saying these countries are Nazi Germany.",
+  "phrases": [
+   {
+    "text": "These are not commentators.",
+    "words": 4.0,
+    "dur": 1.48,
+    "syl_rate": 4.73,
+    "slope_st_s": -6.197,
+    "start_st": -0.76,
+    "end_drop_st": 6.227,
+    "range_st": 7.029,
+    "accents_per_word": 0.5,
+    "first_half_rate": 2.632,
+    "second_half_rate": 6.944
+   },
+   {
+    "text": "These are researchers.",
+    "words": 3.0,
+    "dur": 0.76,
+    "syl_rate": 6.579,
+    "slope_st_s": -7.064,
+    "start_st": -1.062,
+    "end_drop_st": 4.394,
+    "range_st": 6.651,
+    "accents_per_word": 0.0,
+    "first_half_rate": null,
+    "second_half_rate": null
+   },
+   {
+    "text": "People who spend their careers studying how free societies lose their freedom.",
+    "words": 12.0,
+    "dur": 3.78,
+    "syl_rate": 4.762,
+    "slope_st_s": -1.542,
+    "start_st": 0.744,
+    "end_drop_st": 4.729,
+    "range_st": 7.746,
+    "accents_per_word": 0.667,
+    "first_half_rate": 4.891,
+    "second_half_rate": 4.639
+   },
+   {
+    "text": "I'm not saying these countries are Nazi Germany.",
+    "words": 8.0,
+    "dur": 1.96,
+    "syl_rate": 6.122,
+    "slope_st_s": -3.158,
+    "start_st": 2.631,
+    "end_drop_st": 6.445,
+    "range_st": 8.058,
+    "accents_per_word": 0.625,
+    "first_half_rate": 4.878,
+    "second_half_rate": 7.018
+   }
+  ],
+  "lufs": -22.3,
+  "sim_real": 0.893,
+  "sim_anchor": 0.9275,
+  "same_text": {
+   "words_matched": "26/27",
+   "word_dur_corr": 0.607,
+   "dur_ratio": 0.687,
+   "pause_mae_s": 0.035,
+   "max_pause_s": 1.0,
+   "f0_contour_corr": 0.653,
+   "f0_contour_rmse_st": 3.48
+  }
+ }
+}
