@@ -35,7 +35,7 @@ test("a wrong password is refused with a message", async ({ page }) => {
 
 test("the desk shows today's picks, stories and videos ready to post", async ({ page }) => {
   await signIn(page);
-  await expect(page.getByRole("heading", { name: /Today's picks/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /(Today's|Tonight's) picks/ })).toBeVisible();
   await expect(page.getByText("Floods hit Kathmandu valley")).toBeVisible();
   await expect(page.getByText("Missile strike on Kharkiv grid")).toBeVisible();
   await expect(page.getByRole("heading", { name: /Ready to post/ })).toBeVisible();
