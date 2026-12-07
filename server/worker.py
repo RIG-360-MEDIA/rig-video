@@ -657,6 +657,10 @@ def poll(c, svp_id, done, on=None, every=8, most=3600):
                     said = t0
                     log(f"footage search moving: {sum(n for _, _, n in now[0])} videos judged")
         if time.time() - t0 > most:
+            try:                        # its keywords would hold the backend and a retry would wait on them (2026-12-05):
+                c.post(f"{SVB}/footage/projects/{svp_id}/stop")   # stopped + marked error, so the retry starts a new project
+            except Exception:
+                pass
             raise Say("The footage search made no progress for an hour and was stopped.")
         time.sleep(every)
 

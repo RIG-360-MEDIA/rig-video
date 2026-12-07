@@ -94,7 +94,7 @@ def footage(h, method):
         return h.send({"ok": True})
     if path == "/auth/login":
         return h.send({"token": "sim"})
-    m = re.fullmatch(r"/footage/projects(?:/([^/]+))?(?:/(segments)/([^/]+)/keywords|/(batches)|/(edit-plan)|/(clips))?", path)
+    m = re.fullmatch(r"/footage/projects(?:/([^/]+))?(?:/(segments)/([^/]+)/keywords|/(batches)|/(edit-plan)|/(clips)|/(stop))?", path)
     if not m:
         return h.send({"detail": "not found"}, 404)
     pid = m[1]
@@ -124,6 +124,9 @@ def footage(h, method):
             return h.send({"ok": True})
         if m[5]:
             p["edit_plan"] = {"status": "done"}
+            return h.send({"ok": True})
+        if m[7]:                                                     # the worker gave up: the retry makes a new project
+            p["status"] = "error"
             return h.send({"ok": True})
         if m[6]:
             for c in b.get("clips", []):

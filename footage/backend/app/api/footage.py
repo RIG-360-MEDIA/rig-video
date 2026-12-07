@@ -24,6 +24,7 @@ from app.footage.runner import (
     insert_segment,
     run_edit_plan,
     run_script_parse,
+    stop_project,
 )
 
 router = APIRouter(prefix="/api/footage", tags=["footage"])
@@ -239,6 +240,15 @@ def delete_project(project_id: str):
     for table in ("footage_plans", "footage_clips", "footage_keywords", "footage_batches", "footage_segments"):
         db.execute(f"DELETE FROM {table} WHERE project_id=?", (project_id,))
     db.execute("DELETE FROM footage_projects WHERE id=?", (project_id,))
+    return {"ok": True}
+
+
+@router.post("/projects/{project_id}/stop")
+def stop(project_id: str):
+    """The caller gave up on this project (worker.poll): stop its keywords, mark it error so a retry makes a new one."""
+    if not db.fetch_one("SELECT id FROM footage_projects WHERE id=?", (project_id,)):
+        raise HTTPException(404, "project not found")
+    stop_project(project_id)
     return {"ok": True}
 
 

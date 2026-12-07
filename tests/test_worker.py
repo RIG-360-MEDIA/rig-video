@@ -75,10 +75,15 @@ def test_slow_search_is_waited_for_a_stalled_one_stops():
 
         def get(self, url):
             return type("R", (), {"json": lambda _s, x=next(self.seq): x})()
+
+        def post(self, url):
+            stopped.append(url)
+    stopped = []
     mk = lambda n, st="analyzing": {"segments": [{"keywords": [{"status": st, "videos": [{"analyzed": True}] * n}]}], "clips": []}
     assert worker.poll(C([mk(0), mk(1), mk(2), mk(3, "done")]), "x", lambda x: worker.keywords_of(x)[0]["status"] == "done", every=0.01, most=0.015)
     with pytest.raises(worker.Say):
         worker.poll(C([mk(1)] * 50), "x", lambda x: False, every=0.01, most=0.05)
+    assert stopped == [f"{worker.SVB}/footage/projects/x/stop"]    # its keywords stop; the retry starts a new project
 
 
 # ------------------------------------------------------------------ event date (which footage is "the event")
