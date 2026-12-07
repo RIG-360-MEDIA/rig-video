@@ -161,7 +161,8 @@ admin (sudo) rights.**
 
 | IST | What happens | Where | Who |
 |---|---|---|---|
-| 00:00 (retried every 30 min until it works) | **Selection.** The day's 10 hard-news stories and 10 reserves are chosen from the RIG news DB. Result: `rigvideo-data/selection/<date>.json`. | t7 + t3 (LLM) | machine |
+| 00:00, only if the 17:00 picks are missing (retried every 30 min until it works) | **Selection.** The day's 10 hard-news stories and 10 reserves are chosen from the RIG news DB. Result: `rigvideo-data/selection/<date>.json`. | t7 + t3 (LLM) | machine |
+| 17:00 | **Tonight's picks** (`worker.py selection`, t3's script model, then unloaded). Editors see them on the Desk and can remove (for everyone; the picks are made again without it) or add stories until 00:00. Events already made into a story, or removed, are never picked again. | t7, t3 | machine |
 | 00:00 | **Daily run** starts once the selection is done. Each of the 10 picks (and the desk's own picks) becomes a 1-minute VO-only story that writes, voices, searches, checks and queues its own render (section 4). No editor stop. | t7, t3, t8 | machine |
 | 00:00–07:00 | **Night window.** Every GPU step runs only now: script and voice (t3), footage search and vision (t7, t8), clip check, final video and renders (t7). The render queue runs one story at a time (sections 5 and 6). A step asked for by day waits for 00:00. At 07:00 whatever is still at work is stopped (`app.stop_by_day`): a render goes back to the queue, any other step waits for 00:00 again, the footage backend is stopped and paused GPU tenants are restored. Clip checks run one at a time (`check.lock`). | t3, t7, t8 | machine |
 | after each render | **Upload** to YouTube as *unlisted*, into the *Awaiting approval* playlist. | t7 → YouTube | machine |
@@ -211,7 +212,8 @@ The job loop is a thread inside the API that wakes every 4 seconds. Each time it
 - **reaps jobs:** finds jobs whose process has gone. A job cut off by a restart starts again by itself (section 12).
 - **runs the render queue:** inside the render window, if no render is running, it starts the oldest queued one.
 - **runs the selection:** if today's selection file does not exist, it runs `worker.py selection`, at most once every 30 minutes.
-- **starts the daily run:** once a day, as soon as the day's selection exists (00:00; a marker file `rigvideo-data/daily/<date>.json`).
+- **makes tonight's picks:** from 17:00 IST (`RIGVIDEO_PICKS_AT`), into `selection/<tonight's date>.json`; again at once when an editor removes or brings back a pick before the run (`selection/repick`).
+- **starts the daily run:** once a day, as soon as the day's selection exists (00:00, skipping removed picks; a marker file `rigvideo-data/daily/<date>.json`).
 - **posts automatically:** uploads finished videos and publishes anchor-only ones (step 9).
 
 ### Step 0: selection (`worker.py selection` → `studio-app/pipeline/orchestrator/select_stories.py`)

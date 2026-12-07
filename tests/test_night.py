@@ -66,13 +66,19 @@ def test_every_gpu_step_goes_through_the_gate(monkeypatch, step, gated):
     assert order == (["wait", step] if gated else [step])
 
 
-def test_the_picks_run_waits_for_the_window_too(monkeypatch):
+def test_the_picks_run_waits_for_17_00(monkeypatch):
+    t = [at(28, 9)]
+    monkeypatch.setattr(store, "now", lambda: t[0])
     order = []
-    monkeypatch.setattr(worker, "wait_for_night", lambda kind: order.append("wait"))
+
+    def sleep(s):
+        order.append("wait")
+        t[0] += dt.timedelta(hours=4)                               # 09:00 -> 13:00 -> 17:00
+    monkeypatch.setattr(worker.time, "sleep", sleep)
     monkeypatch.setattr(worker, "step_selection", lambda: order.append("selection"))
     monkeypatch.setattr(worker.sys, "argv", ["worker.py", "selection"])
     worker.main()
-    assert order == ["wait", "selection"]
+    assert order == ["wait", "wait", "selection"]
 
 
 def test_ai_rewrite_is_refused_by_day(ed, spawned, monkeypatch):

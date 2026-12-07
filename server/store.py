@@ -305,6 +305,36 @@ def session_user(token):
     return next((u for u in users() if u["id"] == uid), None)
 
 
+def picks_at():
+    return dt.time.fromisoformat(os.environ.get("RIGVIDEO_PICKS_AT", "17:00"))
+
+
+def run_day(t=None):
+    """The date of the next 00:00 daily run, which the picks are for: tomorrow's from RIGVIDEO_PICKS_AT (17:00 IST)."""
+    t = t or now()
+    return (t + dt.timedelta(days=1) if t.time() >= picks_at() else t).strftime("%Y-%m-%d")
+
+
+def picks_open(t=None):
+    """The picks run from 17:00 IST, so editors can change tomorrow's list before 00:00 (user 2026-12-07), and in the
+    night window. The picks are the one GPU step allowed by day: t3's script model, unloaded when they are done."""
+    t = t or now()
+    return t.time() >= picks_at() or in_window(t)
+
+
+def removed_picks(ws):
+    """DNL picks taken off the list by an editor: for everyone, and the daily run skips them (user 2026-12-07)."""
+    try:
+        return json.loads((DATA / "removed_picks" / f"{ws}.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def save_removed_picks(ws, ids):
+    (DATA / "removed_picks").mkdir(parents=True, exist_ok=True)
+    _write(DATA / "removed_picks" / f"{ws}.json", [str(x)[:20] for x in ids][-500:])
+
+
 def prefs(uid):
     try:
         return json.loads((DATA / "prefs" / f"{uid}.json").read_text())

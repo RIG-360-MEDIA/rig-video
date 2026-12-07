@@ -371,10 +371,14 @@ def monitor():
                 watchdog()
                 retry_daily()
             start_render()
-            today = store.DATA / "selection" / f"{store.now():%Y-%m-%d}.json"
-            sel = getattr(monitor, "sel", None)                    # today's DNL picks: once a day, a retry each 30 min
-            if os.environ.get("RIGVIDEO_NO_SELECTION") != "1" and not today.exists() and (sel is None or sel.poll() is not None and time.time() - monitor.sel_t > 1800):
+            today = store.DATA / "selection" / f"{store.run_day()}.json"   # tonight's picks, made from 17:00 IST
+            repick = store.DATA / "selection" / "repick"            # an editor changed the list: pick again
+            sel = getattr(monitor, "sel", None)                    # once a day, a retry each 30 min; at once on a change
+            idle = sel is None or sel.poll() is not None
+            if os.environ.get("RIGVIDEO_NO_SELECTION") != "1" and idle and (
+                    repick.exists() or not today.exists() and time.time() - getattr(monitor, "sel_t", 0) > 1800):
                 today.parent.mkdir(parents=True, exist_ok=True)
+                repick.unlink(missing_ok=True)
                 monitor.sel_t = time.time()
                 monitor.sel = subprocess.Popen([TOOLS_PY, str(HERE / "worker.py"), "selection"], stdout=open(today.parent / "log.txt", "a"),
                                                stderr=subprocess.STDOUT, cwd=HERE, start_new_session=True)
@@ -517,12 +521,13 @@ def desk(u=Depends(user)):
     picks = selection()[0] if ws["picksFeed"] else []
     used = {p.get("_pick") for p in store.all_projects(u["workspaceId"])}      # a pick made into a story leaves the list for everyone
     pr = store.prefs(u["id"])
+    removed = store.removed_picks(u["workspaceId"])                # removed by an editor: for everyone, and for the run
     n = sum(not x.get("reserve") for x in picks)                    # as many cards as the day's picks: one used or removed
-    picks = [x for x in picks if x["id"] not in used and x["id"] not in pr["hiddenPicks"]][:n]   # is replaced by the next reserve
+    picks = [x for x in picks if x["id"] not in used and x["id"] not in removed][:n]   # is replaced by the next reserve
     picks += [view_pick(x) for x in own_picks(u["workspaceId"]) if x["id"] not in used]           # the desk's own picks
     lib = sorted([p["_library"] for p in ps if p.get("_library")], key=lambda x: x["madeAt"], reverse=True)
     return {"user": {k: u[k] for k in ("id", "name", "email", "role", "workspaceId")}, "workspace": ws,
-            "picks": picks, "hiddenPicks": pr["hiddenPicks"], "defaults": pr["defaults"],
+            "picks": picks, "hiddenPicks": shown_removed(u["workspaceId"]), "defaults": pr["defaults"],
             "formats": list(FORMATS), "anchors": anchors(), "projects": [view(p) for p in ps], "jobs": {p["id"]: j for p in ps if (j := job_view(p))},
             "queue": [view(p)["render"] for p in queue() if p.get("_workspace") == u["workspaceId"]], "library": lib}
 
@@ -532,10 +537,22 @@ def prefs(body: dict = Body(...), u=Depends(user)):
     pr = store.prefs(u["id"])
     if isinstance(body.get("defaults"), dict):
         pr["defaults"] = {**pr["defaults"], **{k: v for k, v in body["defaults"].items() if k in pr["defaults"] and (k != "format" or v in FORMATS)}}
-    if isinstance(body.get("hiddenPicks"), list):
-        pr["hiddenPicks"] = [str(x)[:20] for x in body["hiddenPicks"]][-500:]
+    if isinstance(body.get("hiddenPicks"), list):                   # Remove / Bring back on the desk: the workspace's list
+        cur = {x["id"] for x in selection()[0]}                     # the desk sees today's; older removals stay
+        old = store.removed_picks(u["workspaceId"])
+        new = [x for x in old if x not in cur] + [str(x)[:20] for x in body["hiddenPicks"] if str(x)[:20] in cur]
+        store.save_removed_picks(u["workspaceId"], new)
+        if set(new) != set(old) and store.WORKSPACES[u["workspaceId"]]["picksFeed"] and \
+                not (store.DATA / "daily" / f"{store.run_day()}.json").exists():   # before tonight's run: pick again
+            (store.DATA / "selection").mkdir(parents=True, exist_ok=True)
+            (store.DATA / "selection" / "repick").touch()
     store.save_prefs(u["id"], pr)
-    return pr
+    return {**pr, "hiddenPicks": shown_removed(u["workspaceId"])}
+
+
+def shown_removed(ws):
+    cur = {x["id"] for x in selection()[0]}
+    return [x for x in store.removed_picks(ws) if x in cur]
 
 
 # ------------------------------------------------------------------ projects
@@ -612,7 +629,7 @@ def daily_start(only=None):
         return [start_pick(x, x["text"], x["by"], day) for x in own_picks("dnl") if x["id"] not in made and x["day"] == day]
     owner = next((x for x in store.users() if x.get("workspaceId") == "dnl" and x.get("role") == "admin"), None) or \
         next(x for x in store.users() if x.get("workspaceId") == "dnl")
-    made = {p.get("_pick") for p in store.all_projects("dnl")}
+    made = {p.get("_pick") for p in store.all_projects("dnl")} | set(store.removed_picks("dnl"))   # removed: skipped
     picks, bodies = selection()
     own = [x for x in own_picks("dnl") if x["day"] == day]          # picks added by day wait for tomorrow's run
     bodies.update({x["id"]: x["text"] for x in own})
