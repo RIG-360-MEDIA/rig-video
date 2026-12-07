@@ -1884,7 +1884,8 @@ def wait_for_night(kind):
     A restart meanwhile: the API's resume() starts it again and it waits again.
     ponytail: one sleeping process per waiting job; a real job queue if that ever gets heavy."""
     told = False
-    while not store.in_window():
+    gate = store.picks_open if kind == "selection" else store.in_window
+    while not gate():
         if PID and not told:
             store.job(PID, kind, note="Waiting for the night run (00:00-07:00 IST)")
             told = True
@@ -1897,8 +1898,7 @@ def main():
     global PID
     step = sys.argv[1]
     if step == "selection":
-        while not store.picks_open():                               # from 17:00 IST: tomorrow's picks (store.picks_open)
-            time.sleep(60)
+        wait_for_night(step)                                        # from 17:00 IST for the picks (store.picks_open)
         return step_selection()
     PID = sys.argv[2]
     if step == "cut":                                               # quiet helper job: the clips show up when cut

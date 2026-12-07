@@ -101,3 +101,20 @@ def test_bring_back_counts_only_todays_removals(monkeypatch):
     assert ed.get("/api/desk").json()["hiddenPicks"] == [picks[0]]
     ed.put("/api/prefs", json={"hiddenPicks": []})                  # Bring back
     assert store.removed_picks("dnl") == ["oldoldol"]               # the old removal still keeps that event out
+
+
+def test_the_picks_gate_opens_at_17_00_other_steps_at_00_00(monkeypatch):
+    t = [at(7, 9)]
+    monkeypatch.setattr(store, "now", lambda: t[0])
+    waited = []
+
+    def sleep(s):
+        waited.append(t[0].hour)
+        t[0] += dt.timedelta(hours=4)
+    monkeypatch.setattr(worker.time, "sleep", sleep)
+    monkeypatch.setattr(worker, "PID", None)
+    worker.wait_for_night("selection")
+    assert waited == [9, 13] and t[0].hour == 17                    # 09:00, 13:00, through at 17:00
+    t[0], waited[:] = at(7, 17), []
+    worker.wait_for_night("write")
+    assert t[0].hour == 1 and t[0].day == 8                         # a script still waits for the night
