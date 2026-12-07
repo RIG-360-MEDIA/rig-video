@@ -432,7 +432,7 @@ render queue, needs you, just finished.
 - **Write the script:** validates, asks to confirm above 5 minutes ("A long video" dialog), calls `createProject`,
   then opens the new story's Script page.
 
-**Today's picks** (only if the workspace kind is `dnl`)
+**Tonight's picks** (only if the workspace kind is `dnl`)
 - Cards: headline, deck, category tag, place, published time (IST), outlet.
 - **Use this story** → `createProject({kind: "pick", pickId, seconds, format})` with the composer's length and format,
   then opens Script. A per-card busy flag stops double clicks.
