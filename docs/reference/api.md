@@ -263,7 +263,7 @@ Unless stated, the response is the project as `view()` returns it.
 | POST | `/api/logout` (`:65`) | no | — | Deletes the cookie | `{ok: true}` | — |
 | GET | `/api/health` (`:226`) | no | — | Deploy and boot check | `{ok, version (the VERSION file next to server/, else "dev"), monitor (thread alive)}` | — |
 | GET | `/api/desk` (`:234`) | yes | — | Everything the Desk shows | `{user {id,name,email,role,workspaceId}, workspace, picks, hiddenPicks, defaults, formats, anchors, projects (non-archived, as view()), jobs {id: job_view}, queue (render records of this workspace), library (from `_library`, newest first)}` | — |
-| PUT | `/api/prefs` (`:250`) | yes | `defaults` (only keys already in defaults; `format` must be valid), `hiddenPicks` (strings cut to 20 chars, last 500 kept) | Saves per-user prefs | the prefs | — |
+| PUT | `/api/prefs` (`:250`) | yes | `defaults` (only keys already in defaults; `format` must be valid), `hiddenPicks` (strings cut to 20 chars, last 500 kept) | Saves per-user prefs; `hiddenPicks` is the **workspace's** removed picks (`DATA/removed_picks/<ws>.json`, for everyone; the daily run skips them; a change before tonight's run makes the picks again) | the prefs | — |
 
 `picks` on the desk: only when the workspace has `picksFeed`. A pick already made into a story (any user's `_pick`) or
 hidden by this user is removed, and the list is cut to the number of main picks, so a reserve fills each gap.

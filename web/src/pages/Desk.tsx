@@ -150,7 +150,7 @@ function Picks({ format, seconds }: { format: Format; seconds: number | null }) 
   return (
     <section aria-labelledby="picks-h">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 id="picks-h" className="text-[17px] font-semibold">Today's picks <span className="ml-1.5 edge text-[13px]">{visible.length}</span></h2>
+        <h2 id="picks-h" className="text-[17px] font-semibold">Tonight's picks <span className="ml-1.5 edge text-[13px]">{visible.length}</span></h2>
         <div className="flex items-center gap-4 text-[12.5px] text-g8">
           <span>DNL selection · hard news</span>
           {hidden.length > 0 && <button onClick={showHiddenPicks} className="flex items-center gap-1 hover:text-g10"><Eye size={14} />Bring back {hidden.length} removed</button>}
@@ -159,7 +159,7 @@ function Picks({ format, seconds }: { format: Format; seconds: number | null }) 
       </div>
       <AddPick open={adding} onClose={() => setAdding(false)} />
       {visible.length === 0 ? (
-        <div className="rounded-md border border-dashed border-g5 px-5 py-8 text-center text-[13.5px] text-g8">{picks.length ? "Every pick is in use or removed. New picks arrive with the next selection." : "Today's picks are still being chosen. They appear here when ready."}</div>
+        <div className="rounded-md border border-dashed border-g5 px-5 py-8 text-center text-[13.5px] text-g8">{picks.length ? "Every pick is in use or removed. New picks arrive with the next selection." : "Tonight's picks are made from 17:00 IST. They appear here when ready."}</div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           <AnimatePresence initial={false}>{visible.map((p, i) => <PickCard key={p.id} p={p} i={i} format={format} seconds={seconds} />)}</AnimatePresence>

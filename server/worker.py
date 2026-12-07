@@ -1562,11 +1562,29 @@ def step_selection():
         log("selection: another one is running; this one ends")
         return
     from orchestrator import select_stories as ss
-    out = store.DATA / "selection" / f"{store.now():%Y-%m-%d}.json"
+    out = store.DATA / "selection" / f"{store.run_day()}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     with store.gpu("writer"):
-        res = ss.select("db", log=log)
+        res = ss.select("db", log=log, exclude=done_events())
     out.write_text(json.dumps(res, indent=1, ensure_ascii=False, default=str))
+    if not store.in_window():                                       # evening picks: free t3's GPU for others; the next
+        with store.gpu("voice"):                                    # picks (an editor's change) or script loads it again
+            log("selection: done; t3's script model unloaded")
+
+
+def done_events():
+    """DNL events already made into a story (any day) or removed by an editor: the picks leave them out, so each night
+    gets new stories (12-07: 2 of 9 picks were 12-05's stories again). Ids are 8-char prefixes; the full event ids come
+    from earlier selection files."""
+    short = {p.get("_pick") for p in store.all_projects("dnl")} | set(store.removed_picks("dnl"))
+    full = set()
+    for f in (store.DATA / "selection").glob("20*.json"):
+        try:
+            s = json.loads(f.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        full |= {x["event_id"] for x in (s.get("picks") or []) + (s.get("reserves") or []) if x["event_id"][:8] in short}
+    return frozenset(full)
 
 
 # ------------------------------------------------------------------ render: appearances -> source_track -> GPU -> assembly
@@ -1866,7 +1884,8 @@ def wait_for_night(kind):
     A restart meanwhile: the API's resume() starts it again and it waits again.
     ponytail: one sleeping process per waiting job; a real job queue if that ever gets heavy."""
     told = False
-    while not store.in_window():
+    gate = store.picks_open if kind == "selection" else store.in_window
+    while not gate():
         if PID and not told:
             store.job(PID, kind, note="Waiting for the night run (00:00-07:00 IST)")
             told = True
@@ -1879,7 +1898,7 @@ def main():
     global PID
     step = sys.argv[1]
     if step == "selection":
-        wait_for_night(step)
+        wait_for_night(step)                                        # from 17:00 IST for the picks (store.picks_open)
         return step_selection()
     PID = sys.argv[2]
     if step == "cut":                                               # quiet helper job: the clips show up when cut

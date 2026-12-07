@@ -152,7 +152,7 @@ Components read it with `useStore(selector)` (`store.ts:43-51`). There is no Red
 | `signedIn` | Session is valid | `/api/desk` ok → true; any 401 → false |
 | `user`, `workspace` | Who is signed in, their workspace | `/api/desk` |
 | `picks` | Today's picks still on offer | `/api/desk` |
-| `hiddenPicks` | Pick ids this user removed | `/api/desk`, `/api/prefs` |
+| `hiddenPicks` | Pick ids removed by any editor of the workspace (shared) | `/api/desk`, `/api/prefs` |
 | `anchors` | The anchor roster | `/api/desk` |
 | `projects`, `order` | Stories by id, and the server's order | `/api/desk` (+ local edits) |
 | `queue` | Render jobs in queue order, `[0]` is next/now | `/api/desk` |
@@ -432,7 +432,7 @@ render queue, needs you, just finished.
 - **Write the script:** validates, asks to confirm above 5 minutes ("A long video" dialog), calls `createProject`,
   then opens the new story's Script page.
 
-**Today's picks** (only if the workspace kind is `dnl`)
+**Tonight's picks** (only if the workspace kind is `dnl`)
 - Cards: headline, deck, category tag, place, published time (IST), outlet.
 - **Use this story** → `createProject({kind: "pick", pickId, seconds, format})` with the composer's length and format,
   then opens Script. A per-card busy flag stops double clicks.
