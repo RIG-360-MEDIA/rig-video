@@ -1,0 +1,9 @@
+[Unit]
+Description=RIG-Video night watch, every 2 minutes (it acts 23:50-07:10 IST only)
+
+[Timer]
+OnCalendar=*:0/2
+Persistent=false
+
+[Install]
+WantedBy=timers.target
