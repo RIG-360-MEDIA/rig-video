@@ -32,7 +32,8 @@ def watch(tmp_path):
         f.chmod(0o755)
     port = closed_port()
     env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "NW_STATE": str(tmp_path / "s"), "NW_POWERSHELL": str(bin_ / "ps"),
-           "NW_T7": "127.0.0.1", "NW_T7_WIN": "127.0.0.1", "NW_T7_WIN_PORT": str(port), "NW_T3": "127.0.0.1"}
+           "NW_T7": "127.0.0.1", "NW_T7_WIN": "127.0.0.1", "NW_T7_WIN_PORT": str(port), "NW_T3": "127.0.0.1",
+           "NW_SSH_PORT": str(port)}                                # CI runners have their own sshd on 22
 
     def run(now="0300"):
         assert POPEN(["bash", str(SCRIPT)], env={**env, "NW_NOW": now}).wait(120) == 0

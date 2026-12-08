@@ -11,6 +11,7 @@
 set -uo pipefail
 S=${NW_STATE:-$HOME/vision/nightwatch}; mkdir -p "$S"
 T7=${NW_T7:-100.72.225.89}; T7W=${NW_T7_WIN:-100.99.123.49}; T7W_PORT=${NW_T7_WIN_PORT:-2200}; T3=${NW_T3:-100.99.155.88}
+SSH_PORT=${NW_SSH_PORT:-22}
 PS=${NW_POWERSHELL:-/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe}
 MAC=${NW_T7_MAC:-74,56,3C,4E,A8,3C}; BCAST=${NW_BCAST:-192.168.29.255}
 hm=${NW_NOW:-$(TZ=Asia/Kolkata date +%H%M)}; hm=$((10#$hm))
@@ -21,12 +22,12 @@ up() { timeout 5 bash -c "</dev/tcp/$1/$2" 2>/dev/null; }
 count() { local n; n=$(( $(cat "$S/$1" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$S/$1"; echo "$n"; }
 
 win=no; up "$T7W" "$T7W_PORT" && win=yes
-lin=no; up "$T7" 22 && lin=yes
+lin=no; up "$T7" "$SSH_PORT" && lin=yes
 health=$(curl -s -m 10 "http://$T7:8770/api/health" || true)
 api=no; echo "$health" | grep -q '"ok":true' && api=yes
 loop=no; echo "$health" | grep -q '"monitor":true' && loop=yes
 vis7=no; curl -s -m 10 -o /dev/null "http://$T7:11620/health" && vis7=yes
-t3=no; up "$T3" 22 && t3=yes
+t3=no; up "$T3" "$SSH_PORT" && t3=yes
 vis8=no; systemctl --user is-active -q vision-llm && vis8=yes
 
 if [ $win = no ] && [ $lin = no ]; then
