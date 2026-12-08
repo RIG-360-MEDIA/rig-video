@@ -1,0 +1,6 @@
+[Unit]
+Description=RIG-Video night watch: is t7 up and are our model servers running (one pass; wakes t7 if it is off)
+
+[Service]
+Type=oneshot
+ExecStart=%h/vision/nightwatch.sh

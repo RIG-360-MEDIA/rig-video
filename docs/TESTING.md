@@ -58,6 +58,7 @@ are skipped on a laptop. In CI they always run. **Never point it at a real datab
 | `test_files.py` | Story files: only that story's, never outside its folder, private folders hidden |
 | `test_daily.py` | The daily run: main picks only, once a day, never two stories from one pick |
 | `test_evening_picks.py` | Picks gate opens at 17:00 (other steps 00:00), picks for tonight, t3 unloaded after, made/removed events left out, a removal is for everyone, picks again and is skipped by the run |
+| `test_nightwatch.py` | t8's night watch: t7 down 3 checks = one wake-on-LAN (not again within 15 min), nothing by day, starts t8's vision model if off |
 | `test_night.py` | The night window: every GPU step waits for 00:00–07:00, AI rewrite refused by day, a checked daily story queues its own render once, own picks added by day wait for the next run |
 | `test_resume.py` | Restart recovery: jobs resume, renders requeue, posts never repeat, one render at a time, only in the window |
 | `test_store.py` | Safe ids, locking under parallel writers, render window and hold, text-share rule, passwords |

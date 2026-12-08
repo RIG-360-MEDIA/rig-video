@@ -12,7 +12,7 @@
 #   footage/                -> t7 ~/anchor-studio/repos/social_verifier  footage search backend (started on demand, :8787)
 #   hosts/t7/               -> t7 ~/vo_check, ~/.config/systemd/user     clip-checker model (vo-vision, :11620), units
 #   hosts/t3/ + voice_lab   -> t3 ~/rigvideo/llm, ~/anchor-studio/voice_lab   script model switch, voice takes
-#   hosts/t8/               -> t8 ~/vision, ~/.config/systemd/user       vision model (vision-llm, :11610)
+#   hosts/t8/               -> t8 ~/vision, ~/.config/systemd/user       vision model (vision-llm, :11610), night watch
 set -euo pipefail
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 VER=${1:-$(git -C "$SRC" describe --tags --always --dirty)}

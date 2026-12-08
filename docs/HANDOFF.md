@@ -143,6 +143,7 @@ admin (sudo) rights.**
 | t3 | `rigvideo-writer.service` | 8780 | **on demand** | llama.cpp serving **Gemma 4 26B-A4B** (the script writer). t7 runs `~/rigvideo/llm/gpu.sh writer` to load it and `gpu.sh voice` to unload it before a voice job. |
 | t3 | Chatterbox | — | **on demand** | Text-to-speech. Run per job over ssh from t7: `~/anchor-studio/voice_lab/chatterbox_takes.py`. |
 | t8 | `vision-llm.service` | 11610 | yes | llama.cpp serving **Qwen3-VL 8B Q4**. The footage search's language model, and the backup for :11620. Sleeps after 15 idle minutes. |
+| t8 | `rigvideo-nightwatch.timer` | — | yes | **Night watch** (`~/vision/nightwatch.sh`, every 2 min, 23:50–07:10 IST). t7 unreachable 3 checks running = wake-on-LAN from t8 (again every 15 min); starts `vision-llm` if off; logs API/job loop/vo-vision/t3 trouble to `~/vision/nightwatch/log.txt`, last check in `status.json`. A t7 hung while powered needs a reset by hand. |
 
 ### Outside services
 
