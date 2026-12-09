@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { FileText, LinkSimple, UploadSimple, X, ArrowRight, Eye, Play, FilmStrip, Warning, Waveform, ImagesSquare, PencilSimpleLine, Clock, CaretUp, Trash, YoutubeLogo, PaperPlaneTilt, Plus } from "@phosphor-icons/react";
 import {
-  useStore, createProject, parseLength, hidePick, showHiddenPicks, addOwnPick, removeOwnPick, toast, sections, fillOf, voiceProgress, anchorOf, cancelRender, moveUp, totalSeconds, mediaOf, archiveProject, awaitingPost, postAll,
+  useStore, nightWindow, nightStart, createProject, parseLength, hidePick, showHiddenPicks, addOwnPick, removeOwnPick, toast, sections, fillOf, voiceProgress, anchorOf, cancelRender, moveUp, totalSeconds, mediaOf, archiveProject, awaitingPost, postAll,
 } from "@/data/store";
 import type { Format, Pick, Project } from "@/data/types";
 import { Button, Dialog, Ring, Segmented, Tag, Tip, cx, istTime, mmss, istDate, IconButton, useFormatOptions } from "@/components/ui";
@@ -185,12 +185,12 @@ function AddPick({ open, onClose }: { open: boolean; onClose: () => void }) {
     if (r === null) return;
     setText(""); setFile(null); onClose();
     if (r) { toast("Added. It is in tonight's run now: script, voice, footage and render.", "ok"); nav(`/story/${r}/script`); }
-    else toast("Added to the picks. It starts with the daily run at 00:00 IST.", "ok");
+    else toast(`Added to the picks. It starts with the daily run at ${nightStart()} IST.`, "ok");
   }
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()} title="Add your own pick">
       <div className="space-y-4 p-5 text-[14px]">
-        <p className="text-g8">It runs through the daily pipeline like DNL's picks: a 1-minute 9:16 video, script and voice made for you, footage found and checked, then rendered, all at night (00:00–07:00 IST). It waits here until the next run; you can still remove it or use it yourself. Once rendered, it waits for you to post it.</p>
+        <p className="text-g8">It runs through the daily pipeline like DNL's picks: a 1-minute 9:16 video, script and voice made for you, footage found and checked, then rendered, all at night ({nightWindow()} IST). It waits here until the next run; you can still remove it or use it yourself. Once rendered, it waits for you to post it.</p>
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-medium text-g9">Link or article text</span>
           <textarea value={text} onChange={(e) => { setText(e.target.value); if (e.target.value) setFile(null); }} rows={5}
@@ -339,7 +339,7 @@ function Rendering() {
         <span className="edge text-[12px]">{queue.length ? `${queue.length} ${queue.length === 1 ? "job" : "jobs"}` : "idle"}</span>
       </div>
       {queue.length === 0 ? (
-        <p className="px-4 py-6 text-[13px] text-g8">Nothing queued. Renders run 00:00–07:00 IST.</p>
+        <p className="px-4 py-6 text-[13px] text-g8">Nothing queued. Renders run {nightWindow()} IST.</p>
       ) : (
         <ul className="divide-y divide-g4">
           <AnimatePresence initial={false}>

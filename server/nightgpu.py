@@ -73,7 +73,7 @@ def save(rec):
 
 def schedule_restore(log):
     """The independent restore at 07:05 IST (the window's end + 5 min), whatever happens to the API."""
-    end = dt.time.fromisoformat(os.environ.get("RIGVIDEO_RENDER_WINDOW", "00:00-07:00").split("-")[1])
+    end = dt.time.fromisoformat(store.window().split("-")[1])
     t = dt.datetime.combine(store.now().date(), end, store.IST) + dt.timedelta(minutes=5)
     if t <= store.now():
         t += dt.timedelta(days=1)

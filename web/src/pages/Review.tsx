@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import WaveSurfer from "wavesurfer.js";
 import { Play, Pause, ArrowCounterClockwise, Microphone, VideoCamera, Lock, ArrowRight, CheckCircle, Waveform, Queue, Robot, FilmSlate, Warning, YoutubeLogo, ArrowSquareOut, PaperPlaneTilt } from "@phosphor-icons/react";
-import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo } from "@/data/store";
+import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo, nightWindow } from "@/data/store";
 import type { Project, Section } from "@/data/types";
 import { useProject } from "@/components/story";
 import { RoughCutPlayer, buildCut, buildVoCut, PhonePlayer, type CutSeg, type VoSeg } from "@/components/player";
@@ -398,7 +398,7 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
         ) : queued ? (
           <p className="text-g9">Queued for tonight's render.{p.render?.waitNote ? ` ${p.render.waitNote}.` : " Starting soon."}</p>
         ) : (
-          <p className="text-g8">The final video is made in the night render (00:00–07:00 IST) after you press Continue on the footage page.</p>
+          <p className="text-g8">The final video is made in the night render ({nightWindow()} IST) after you press Continue on the footage page.</p>
         )}
         {current && !!f.low && (
           <div className="mt-3 flex gap-2 rounded-sm border border-warn/40 bg-warn/10 p-2.5 text-[12.5px]"><Warning size={15} className="mt-px shrink-0 text-warn" />

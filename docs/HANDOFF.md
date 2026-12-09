@@ -554,7 +554,7 @@ and variable by name. In short (t7):
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `RIGVIDEO_RENDER_WINDOW` | `00:00-07:00` | The night window: every GPU step (script, voice, search, check, final, render) runs only in it |
+| `RIGVIDEO_RENDER_WINDOW` | `00:00-07:00` (live on t7: `01:00-07:00`, user 2026-12-09) | The night window: every GPU step (script, voice, search, check, final, render) runs only in it; t7's GPU is ours alone in it (nightgpu). Every message on screen and from the API reads it (`store.window()`, desk `nightWindow`) |
 | `RIGVIDEO_DAILY_AUTO` | `1` | Daily run on (it starts when the day's selection exists, at 00:00) |
 | `RIGVIDEO_AUTO_PUBLISH_MIN` | `60` | Anchor-only goes public this long after its render |
 | `RIGVIDEO_AUTO_RESUME` | `2` | Times a job cut off by a restart starts again by itself |

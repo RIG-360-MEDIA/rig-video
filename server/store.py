@@ -212,10 +212,15 @@ def render_hold(t=None):
     return until if (t or now()) < until else None
 
 
+def window():
+    """The night window as "HH:MM-HH:MM" (IST): RIGVIDEO_RENDER_WINDOW, live 01:00-07:00 since 2026-12-09 (set on t7)."""
+    return os.environ.get("RIGVIDEO_RENDER_WINDOW", "00:00-07:00")
+
+
 def in_window(t=None):
-    """The night window, RIGVIDEO_RENDER_WINDOW (IST, default 00:00-07:00). Every GPU step (script, voice, footage
-    search, clip check, final video, render) runs only inside it: by day the GPUs are other teams' (user 2026-11-30)."""
-    a, b = (dt.time.fromisoformat(x) for x in os.environ.get("RIGVIDEO_RENDER_WINDOW", "00:00-07:00").split("-"))
+    """The night window (window()). Every GPU step (script, voice, footage search, clip check, final video, render)
+    runs only inside it: by day the GPUs are other teams' (user 2026-11-30)."""
+    a, b = (dt.time.fromisoformat(x) for x in window().split("-"))
     t = (t or now()).time()
     return a <= t < b if a < b else t >= a or t < b
 

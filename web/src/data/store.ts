@@ -27,6 +27,7 @@ export interface State {
   formats: Format[];        // what this server can make; VO only appears once the API lists it
   jobs: Record<Id, Job>;
   toasts: Toast[];
+  nightWindow: string;      // "01:00-07:00" (IST), from the API's RIGVIDEO_RENDER_WINDOW
 }
 
 let state: State = {
@@ -34,8 +35,11 @@ let state: State = {
   anchors: [], projects: {}, order: [], queue: [], library: [],
   defaults: { format: "anchor_vo", length: 60, captions: "file", aiLabel: true, outro: true },
   formats: ["anchor_vo", "anchor_only"],
-  jobs: {}, toasts: [],
+  jobs: {}, toasts: [], nightWindow: "01:00-07:00",
 };
+/** The night window for on-screen text: "01:00–07:00", and its start "01:00". */
+export const nightWindow = () => state.nightWindow.replace("-", "–");
+export const nightStart = () => state.nightWindow.split("-")[0];
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 
@@ -81,6 +85,7 @@ interface Desk {
   user: User; workspace: Workspace; picks: Pick[]; hiddenPicks: Id[]; defaults: Defaults;
   anchors: Anchor[]; projects: Project[]; jobs: Record<Id, Job>; queue: RenderJob[]; library: LibraryItem[];
   formats?: Format[];       // absent: an API from before VO only
+  nightWindow?: string;     // absent: an API from before 2026-12-09
 }
 
 // Edits not yet saved: the project keeps its local words and choices over what a poll brings back.
@@ -165,7 +170,7 @@ function apply(desk: Desk) {
     d.ready = true; d.signedIn = true; d.user = desk.user; d.workspace = desk.workspace;
     d.picks = desk.picks; d.hiddenPicks = desk.hiddenPicks; d.defaults = desk.defaults;
     d.anchors = desk.anchors; d.queue = desk.queue; d.library = desk.library; d.jobs = desk.jobs;
-    d.formats = desk.formats ?? ["anchor_vo", "anchor_only"];
+    d.formats = desk.formats ?? ["anchor_vo", "anchor_only"]; if (desk.nightWindow) d.nightWindow = desk.nightWindow;
     d.projects = Object.fromEntries(desk.projects.map((p) => [p.id, dirty.has(p.id) && d.projects[p.id] ? overlay(p, d.projects[p.id]) : p]));
     d.order = desk.projects.map((p) => p.id);
   });
@@ -541,7 +546,7 @@ export function switchFormat(id: Id, format: "vo_only" | "anchor_vo") {
 export function queueRender(id: Id) {
   const p = state.projects[id];
   sendToRender(id, { outro: p?.format !== "vo_only" && state.defaults.outro });
-  toast("Queued for tonight's render (00:00–07:00 IST)", "ok");
+  toast(`Queued for tonight's render (${nightWindow()} IST)`, "ok");
 }
 export async function postAll(ids: Id[]) {
   const r = await act(post<{ posted: Id[]; skipped: Record<Id, string> }>("/api/post-all", { ids }));
@@ -615,7 +620,7 @@ export const frameCode = (roll: number, frame: number) => `R${roll.toString().pa
 function savePrefs() { void act(api("/api/prefs", { method: "PUT", json: { defaults: state.defaults, hiddenPicks: state.hiddenPicks } })); }
 /** Remove a pick from the list: the server leaves it out and fills its place from the day's reserves. */
 async function savePicks() { await act(api("/api/prefs", { method: "PUT", json: { defaults: state.defaults, hiddenPicks: state.hiddenPicks } })); void poll(); }
-/** Desk: a story of your own into the picks (a link, pasted text or a file). It waits for the next daily run (00:00 IST);
+/** Desk: a story of your own into the picks (a link, pasted text or a file). It waits for the next night run;
  *  added at night once the run has started, it starts at once. Returns the new story's id when it started, "" when it waits, null when refused. */
 export async function addOwnPick(input: { text: string; file?: File }): Promise<Id | "" | null> {
   const t = input.text.trim();

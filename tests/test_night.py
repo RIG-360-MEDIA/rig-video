@@ -177,3 +177,18 @@ def test_a_pick_waiting_for_tomorrow_can_be_used_or_removed(ed, monkeypatch):
     pid = ed.post("/api/picks", json={"kind": "text", "text": ARTICLE}).json()["pick"]["id"]
     ana = signed_in("ana@rig.test")
     assert ana.delete(f"/api/picks/{pid}").status_code == 200 and own(ed) == []
+
+
+def test_the_window_moved_to_0100_follows_the_setting_everywhere(ed, spawned, monkeypatch):
+    """User 2026-12-09: the night window starts at 01:00. It is one setting; the gate, the API's messages, the desk's
+    text and t7's GPU claim all follow it."""
+    monkeypatch.setenv("RIGVIDEO_RENDER_WINDOW", "01:00-07:00")
+    assert not store.in_window(at(28, 0, 30)) and store.in_window(at(28, 1)) and not store.in_window(at(28, 7))
+    clock(monkeypatch, at(28, 15))
+    p = at_stage("script", fmt="anchor_vo")
+    r = ed.post(f"/api/projects/{p['id']}/rewrite", json={"scope": "all"})
+    assert r.status_code == 409 and "01:00-07:00" in r.json()["detail"]
+    assert ed.get("/api/desk").json()["nightWindow"] == "01:00-07:00"
+    marker("2026-11-28")
+    pick = ed.post("/api/picks", json={"kind": "text", "text": ARTICLE}).json()["pick"]
+    assert "01:00" in pick["waiting"]

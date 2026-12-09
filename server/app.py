@@ -324,7 +324,7 @@ def stop_by_day():
                 end_render(p)
                 store.job(p["id"], job, state=None)
                 store.update(p["id"], lambda q: (q["render"].update(state="queued", percent=0),
-                                                 q.get("final") and q["final"].update(progress=0, note="Waiting for the night run (00:00-07:00 IST)")))
+                                                 q.get("final") and q["final"].update(progress=0, note=f"Waiting for the night run ({store.window()} IST)")))
             else:
                 spawn(p["id"], job, *j.get("args", []))
     for c in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
@@ -507,7 +507,7 @@ def view(p):
         if out["render"]["state"] == "queued" and store.render_hold():
             out["render"]["waitNote"] = "Renders are on hold tonight; they start when the hold is lifted"
         elif out["render"]["state"] == "queued" and not store.in_render_window():
-            out["render"]["waitNote"] = f"Starts at {os.environ.get('RIGVIDEO_RENDER_WINDOW', '00:00-07:00').split('-')[0]} IST"
+            out["render"]["waitNote"] = f"Starts at {store.window().split('-')[0]} IST"
     return out
 
 
@@ -534,7 +534,7 @@ def desk(u=Depends(user)):
     return {"user": {k: u[k] for k in ("id", "name", "email", "role", "workspaceId")}, "workspace": ws,
             "picks": picks, "hiddenPicks": shown_removed(u["workspaceId"]), "defaults": pr["defaults"],
             "formats": list(FORMATS), "anchors": anchors(), "projects": [view(p) for p in ps], "jobs": {p["id"]: j for p in ps if (j := job_view(p))},
-            "queue": [view(p)["render"] for p in queue() if p.get("_workspace") == u["workspaceId"]], "library": lib}
+            "nightWindow": store.window(), "queue": [view(p)["render"] for p in queue() if p.get("_workspace") == u["workspaceId"]], "library": lib}
 
 
 @app.put("/api/prefs")
@@ -700,7 +700,7 @@ def find_pick(pid, ws):
 
 def view_pick(x, waits=True):
     return {k: x[k] for k in ("id", "headline", "deck", "type", "place", "source", "url", "publishedAt")} | \
-        {"own": True, "addedBy": x["byName"], **({"waiting": "Starts with the daily run at 00:00 IST"} if waits else {})}
+        {"own": True, "addedBy": x["byName"], **({"waiting": f"Starts with the daily run at {store.window().split('-')[0]} IST"} if waits else {})}
 
 
 def add_own_pick(kind, text, url, name, u):
@@ -1011,7 +1011,7 @@ def rewrite(pid: str, body: dict = Body(...), u=Depends(user)):
     only in the night window (its GPU is other teams' by day)."""
     p = mine(pid, u)
     if not store.in_window():
-        raise HTTPException(409, "AI rewrite runs only at night (00:00-07:00 IST): by day the script model's GPU is in use by other teams. Edit the text by hand, or try tonight.")
+        raise HTTPException(409, f"AI rewrite runs only at night ({store.window()} IST): by day the script model's GPU is in use by other teams. Edit the text by hand, or try tonight.")
     sys.path.insert(0, str(APPDIR / "pipeline"))
     from orchestrator import common, llm
     import writer
@@ -1243,7 +1243,7 @@ def remake_final(pid: str, u=Depends(user)):
     if busy(p, "final"):
         raise HTTPException(409, "The final video is being made right now.")
     if not store.in_render_window():
-        raise HTTPException(409, "Final videos are made during the night render window (00:00-07:00 IST), not while renders are on hold.")
+        raise HTTPException(409, f"Final videos are made during the night render window ({store.window()} IST), not while renders are on hold.")
     store.update(pid, lambda q: q.setdefault("final", {}).update(state="building", progress=0, note="Starting"))
     spawn(pid, "final", "again")
     return view(store.read(pid))

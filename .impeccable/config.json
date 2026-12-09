@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/pipeline-map.html"
+        ],
+        "createdAt": "2026-11-26T17:14:14.187Z",
+        "reason": "Claude: the coloured edge encodes which machine runs each step (legend-linked), not decoration"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "docs/pipeline-map.html"
+        ],
+        "createdAt": "2026-11-26T17:14:14.209Z",
+        "reason": "Claude: the coloured edge encodes which machine runs each step (legend-linked), not decoration"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/pipeline-map.html"
+        ],
+        "createdAt": "2026-11-26T17:14:19.389Z",
+        "reason": "Claude: only hits are the full-bleed timeline bands (.bar) and a 2px connector line (.arrow); tags and buttons were given real padding"
+      }
+    ]
+  }
+}
