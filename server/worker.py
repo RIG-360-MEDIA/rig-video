@@ -1887,7 +1887,7 @@ def wait_for_night(kind):
     gate = store.picks_open if kind == "selection" else store.in_window
     while not gate():
         if PID and not told:
-            store.job(PID, kind, note="Waiting for the night run (00:00-07:00 IST)")
+            store.job(PID, kind, note=f"Waiting for the night run ({store.window()} IST)")
             told = True
         time.sleep(60)
     if PID:

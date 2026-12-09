@@ -1,0 +1,454 @@
+<title>RIG-Video Pipeline Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a broadcast control-room board. One vertical signal path (the pipeline), colour-coded by the machine that runs each step; side panels for the clock, machines, site and recovery. */
+:root {
+  --bg: #f3f4f7; --panel: #ffffff; --ink: #121722; --muted: #5b6475; --line: #d5d9e2; --line-strong: #a9b0bf;
+  --on-air: #d7191f;            /* broadcast red: editors / human gates */
+  --t7: #2563c9; --t3: #9a5a05; --t8: #0d7550; --ext: #7a4fc9;
+  --t7-bg: #e6eefb; --t3-bg: #fbf1dc; --t8-bg: #e1f4ec; --ext-bg: #efe8fb; --air-bg: #fde8e8;
+  --night: #1b2333; --night-ink: #e8ecf4;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1119; --panel: #151b27; --ink: #e8ecf4; --muted: #95a0b4; --line: #273042; --line-strong: #3d4860;
+  --on-air: #ff4b4f; --t7: #6aa2ff; --t3: #f0a83a; --t8: #3fc994; --ext: #b08cff;
+  --t7-bg: #15233d; --t3-bg: #2c2210; --t8-bg: #0f2a20; --ext-bg: #231a38; --air-bg: #331517;
+  --night: #070a10; --night-ink: #e8ecf4; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d1119; --panel: #151b27; --ink: #e8ecf4; --muted: #95a0b4; --line: #273042; --line-strong: #3d4860;
+  --on-air: #ff4b4f; --t7: #6aa2ff; --t3: #f0a83a; --t8: #3fc994; --ext: #b08cff;
+  --t7-bg: #15233d; --t3-bg: #2c2210; --t8-bg: #0f2a20; --ext-bg: #231a38; --air-bg: #331517;
+  --night: #070a10; --night-ink: #e8ecf4; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(34px, 6vw, 58px); font-weight: 800; font-stretch: 85%; letter-spacing: -0.01em; line-height: 1 }
+h2 { font-size: 26px; font-weight: 750; font-stretch: 90% }
+h3 { font-size: 16px; font-weight: 700; font-stretch: 95% }
+p { margin: 0 }
+.eyebrow { font: 500 11.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted) }
+.lede { color: var(--muted); max-width: 64ch; margin-top: 12px }
+.sec-head { display: grid; gap: 6px; margin-bottom: 20px }
+.sec-head p { color: var(--muted); max-width: 70ch }
+
+/* header + legend */
+header { display: grid; gap: 18px }
+.onair { display: inline-flex; align-items: center; gap: 8px; font: 600 11.5px var(--mono); letter-spacing: .14em; color: var(--on-air) }
+.onair::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--on-air); box-shadow: 0 0 0 4px color-mix(in srgb, var(--on-air) 20%, transparent) }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.legend span.lbl { font: 500 12px var(--mono); color: var(--muted); margin-right: 4px }
+.chip { --c: var(--line-strong); display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 500 13px var(--body); cursor: pointer }
+.chip::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c) }
+.chip[aria-pressed="true"] { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c) }
+.chip:focus-visible, .node:focus-within, summary:focus-visible { outline: 2px solid var(--on-air); outline-offset: 2px }
+[data-m="t7"] { --c: var(--t7); --cb: var(--t7-bg) } [data-m="t3"] { --c: var(--t3); --cb: var(--t3-bg) }
+[data-m="t8"] { --c: var(--t8); --cb: var(--t8-bg) } [data-m="ext"] { --c: var(--ext); --cb: var(--ext-bg) }
+[data-m="air"] { --c: var(--on-air); --cb: var(--air-bg) }
+
+/* the clock */
+.clock-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel) }
+.clock { min-width: 760px; padding: 18px 18px 14px; display: grid; gap: 10px }
+.bar { position: relative; height: 54px; display: grid; grid-template-columns: repeat(24, 1fr); border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--on-air) 6%, var(--panel)); border: 1px solid var(--line) }
+.bar .night { grid-column: 1 / 8; background: var(--night); color: var(--night-ink); display: flex; align-items: center; padding-left: 12px; font: 600 12.5px var(--display); letter-spacing: .02em; gap: 8px }
+.bar .night small { font: 400 11.5px var(--mono); opacity: .7 }
+.bar .gap { grid-column: 8 / 9; background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--muted) 18%, transparent) 5px 10px) }
+.bar .day { grid-column: 9 / 25; display: flex; align-items: center; padding-left: 12px; font: 600 12.5px var(--display); color: var(--on-air) }
+.ticks { display: grid; grid-template-columns: repeat(24, 1fr); font: 400 11.5px var(--mono); color: var(--muted) }
+.events { position: relative; height: 104px }
+.ev { position: absolute; top: 0; transform: translateX(-1px); padding-left: 8px; border-left: 2px solid var(--c); height: var(--h, 100%); display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; width: max-content; max-width: 150px }
+.ev b { font: 600 12.5px var(--display); color: var(--ink) }
+.ev span { font: 400 11px var(--mono); color: var(--c) }
+.ev.r { transform: translateX(calc(-100% + 1px)); border-left: 0; border-right: 2px solid var(--c); padding: 0 8px 0 0; text-align: right }
+
+/* pipeline */
+.flow { display: grid; justify-items: center; gap: 0 }
+.node { --c: var(--line-strong); --cb: var(--panel); width: min(100%, 520px); background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 8px; padding: 12px 14px 12px 14px; display: grid; gap: 4px; position: relative; transition: opacity .2s, filter .2s }
+.node .top { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; flex-wrap: wrap }
+.node .num { font: 500 11px var(--mono); color: var(--c); letter-spacing: .06em }
+.node h3 { flex: 1 1 auto; min-width: 0 }
+.where { display: flex; gap: 5px; flex-wrap: wrap }
+.tag { --c: var(--line-strong); font: 500 11.5px var(--mono); padding: 4px 8px; border-radius: 4px; background: var(--cb, var(--bg)); color: var(--c); white-space: nowrap }
+.node p.what { color: var(--muted); font-size: 13.5px }
+.node.human { border-style: dashed; border-left-style: solid; background: color-mix(in srgb, var(--on-air) 5%, var(--panel)) }
+.node.human .who { font: 600 11.5px var(--mono); letter-spacing: .1em; color: var(--on-air) }
+details { font-size: 13px; color: var(--muted) }
+summary { cursor: pointer; font: 500 12px var(--mono); color: var(--ink); list-style: none; width: max-content }
+summary::-webkit-details-marker { display: none }
+summary::before { content: "+ "; color: var(--c) }
+details[open] summary::before { content: "− " }
+details ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px }
+
+.arrow { width: 2px; height: 30px; background: var(--line-strong); position: relative }
+.arrow::after { content: ""; position: absolute; bottom: -1px; left: 50%; translate: -50% 0; border: 6px solid transparent; border-top: 7px solid var(--line-strong); border-bottom: 0 }
+.arrow.lbl-wrap { height: 46px }
+.arrow-label { font: 500 11px var(--mono); color: var(--muted); background: var(--bg); padding: 2px 8px; position: absolute; top: 50%; left: 12px; translate: 0 -60%; white-space: nowrap }
+.fork, .join { width: min(100%, 860px); height: 34px; display: block; overflow: visible }
+.fork path, .join path { fill: none; stroke: var(--line-strong); stroke-width: 2; vector-effect: non-scaling-stroke }
+.fork .head, .join .head { fill: var(--line-strong); stroke: none }
+.split { width: min(100%, 860px); display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch }
+.split > .node { width: 100% }
+.split .lane-title { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; margin-bottom: 6px }
+.lane { display: grid; align-content: start }
+.steps { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 0; counter-reset: s }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 13px; color: var(--muted); padding: 6px 0; border-top: 1px dashed var(--line) }
+.steps li::before { content: counter(s); font: 500 11px var(--mono); color: var(--c); padding-top: 1px }
+.steps li b { color: var(--ink); font-weight: 600 }
+
+.decision { width: min(100%, 520px); display: grid; justify-items: center; gap: 10px }
+.diamond { --c: var(--t7); background: var(--panel); border: 2px solid var(--c); padding: 14px 22px; clip-path: polygon(6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%, 0 50%); text-align: center; max-width: 440px }
+.diamond b { font: 700 14.5px var(--display); display: block }
+.diamond span { font-size: 12.5px; color: var(--muted) }
+.outcomes { width: min(100%, 860px); display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+.out { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel); font-size: 13px; color: var(--muted); display: grid; gap: 3px }
+.out b { font: 600 13.5px var(--display); color: var(--ink) }
+.out .yn { font: 600 11px var(--mono); letter-spacing: .08em }
+.out.no .yn { color: var(--t8) } .out.yes .yn { color: var(--t3) }
+.loop { font: 500 11.5px var(--mono); color: var(--t3); display: flex; gap: 6px; align-items: center }
+
+.window { width: min(100%, 860px); background: var(--night); color: var(--night-ink); border-radius: 8px; padding: 10px 16px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; font: 600 13px var(--display) }
+.window small { font: 400 11.5px var(--mono); opacity: .75 }
+.ends { width: min(100%, 860px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px }
+.end { border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 8px; padding: 10px 12px; background: var(--panel); display: grid; gap: 3px; font-size: 13px; color: var(--muted) }
+.end b { font: 650 14px var(--display); color: var(--ink) }
+
+.dim .node:not(.hit), .dim .end:not(.hit), .dim .mcard:not(.hit) { opacity: .28; filter: saturate(.3) }
+
+/* machines */
+.machines { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+.mcard { --c: var(--line-strong); background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 8px; padding: 14px; display: grid; gap: 10px; align-content: start; transition: opacity .2s }
+.mcard .gpu { font: 400 11.5px var(--mono); color: var(--muted) }
+.mcard ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 13px }
+.mcard li { display: grid; gap: 1px }
+.mcard li b { font-weight: 600 }
+.mcard li span { color: var(--muted); font: 400 11.5px var(--mono) }
+
+/* site */
+.site { overflow-x: auto; }
+.pages { min-width: 820px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; align-items: stretch }
+.pg { position: relative; padding: 0 14px 0 0 }
+.pg:not(:last-child)::after { content: "→"; position: absolute; right: -2px; top: 10px; color: var(--line-strong); font: 600 16px var(--mono) }
+.pg .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; height: 100%; display: grid; gap: 6px; align-content: start }
+.pg .path { font: 400 11.5px var(--mono); color: var(--muted); overflow-wrap: anywhere }
+.pg ul { margin: 0; padding-left: 15px; font-size: 12.5px; color: var(--muted); display: grid; gap: 2px }
+.pg.story .card { border-color: color-mix(in srgb, var(--on-air) 40%, var(--line)) }
+.pg .btn { justify-self: start; font: 600 11.5px var(--body); color: var(--panel); background: var(--on-air); border-radius: 4px; padding: 4px 10px }
+.storybrace { min-width: 820px; display: grid; grid-template-columns: 3fr 4fr; margin-top: 8px; font: 500 11px var(--mono); color: var(--on-air) }
+.storybrace span:last-child { border-top: 2px solid var(--on-air); padding-top: 4px; text-align: center }
+
+/* recovery */
+.recover { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; counter-reset: r }
+.rstep { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; align-content: start; counter-increment: r }
+.rstep::before { content: counter(r); font: 600 22px var(--display); color: var(--line-strong) }
+.rstep b { color: var(--ink); font: 650 14px var(--display) }
+.notes { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px }
+
+@media (max-width: 860px) {
+  .machines { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .recover { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .ends { grid-template-columns: 1fr }
+}
+@media (max-width: 620px) {
+  .split, .outcomes { grid-template-columns: 1fr }
+  .fork, .join { display: none }
+  .split { gap: 0 }
+  .split > .lane + .lane::before, .split > .node + .node::before { content: ""; display: block; width: 2px; height: 22px; background: var(--line-strong); margin: 0 auto }
+  .machines, .recover { grid-template-columns: 1fr }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="onair">RIG 360 MEDIA · RIG-VIDEO</span>
+    <div>
+      <h1>RIG-Video Pipeline Map</h1>
+      <p class="lede">How a DNL news article becomes a finished video on YouTube: what the machines do by themselves, where an editor steps in, and which computer does each step.</p>
+    </div>
+    <div class="legend" role="group" aria-label="Highlight by machine">
+      <span class="lbl">Runs on:</span>
+      <button class="chip" data-m="t7" aria-pressed="false">trijya-7 · RTX 4090</button>
+      <button class="chip" data-m="t3" aria-pressed="false">trijya-3 · RTX 3080 Ti</button>
+      <button class="chip" data-m="t8" aria-pressed="false">trijya-8 · RTX 4070</button>
+      <button class="chip" data-m="ext" aria-pressed="false">Outside services</button>
+      <button class="chip" data-m="air" aria-pressed="false">Editor (human)</button>
+    </div>
+  </header>
+
+  <!-- ===================== the clock ===================== -->
+  <section aria-labelledby="clock-h">
+    <div class="sec-head">
+      <span class="eyebrow">A day on the clock · IST</span>
+      <h2 id="clock-h">Nights render, days edit</h2>
+      <p>The GPU renders only between midnight and 7 am. The machines prepare stories through the day, so editors find them ready to check.</p>
+    </div>
+    <div class="clock-scroll">
+      <div class="clock">
+        <div class="events" aria-hidden="true">
+          <div class="ev" data-m="t7" style="left:0%;--h:100%"><b>Selection</b><span>00:00 · retried every 30 min</span></div>
+          <div class="ev" data-m="ext" style="left:12%;--h:62%"><b>Upload unlisted</b><span>after each render</span></div>
+          <div class="ev r" data-m="t7" style="left:29.17%;--h:100%"><b>t7 restarts</b><span>~07:00 · self-recovers</span></div>
+          <div class="ev" data-m="t7" style="left:31.25%;--h:58%"><b>Health check</b><span>07:30 · doctor</span></div>
+          <div class="ev" data-m="t3" style="left:33.33%;--h:100%"><b>Daily run</b><span>08:00 · 10 stories</span></div>
+          <div class="ev" data-m="air" style="left:56%;--h:72%"><b>Editors review</b><span>Continue · Post</span></div>
+          <div class="ev r" data-m="t7" style="left:97.9%;--h:100%"><b>Health check</b><span>23:30 · doctor</span></div>
+        </div>
+        <div class="bar">
+          <div class="night">Render window <small>00:00–07:00 · one video at a time</small></div>
+          <div class="gap" title="Restart"></div>
+          <div class="day">Write · voice · search · check · editor review</div>
+        </div>
+        <div class="ticks" aria-hidden="true">
+          <span>00</span><span></span><span></span><span>03</span><span></span><span></span><span>06</span><span></span><span>08</span><span></span><span></span><span>11</span><span></span><span></span><span>14</span><span></span><span></span><span>17</span><span></span><span></span><span>20</span><span></span><span></span><span>23</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== the pipeline ===================== -->
+  <section aria-labelledby="flow-h" id="board">
+    <div class="sec-head">
+      <span class="eyebrow">The automated pipeline</span>
+      <h2 id="flow-h">From a news story to YouTube</h2>
+      <p>Solid boxes run by themselves. Dashed red boxes wait for an editor. Open "+ details" on any step for what happens inside it.</p>
+    </div>
+
+    <div class="flow">
+      <div class="node" data-m="t7" data-also="ext t3">
+        <div class="top"><span class="num">STEP 0 · 00:00</span><h3>Pick the day's stories</h3>
+          <div class="where"><span class="tag" data-m="t7">t7</span><span class="tag" data-m="t3">t3 LLM</span><span class="tag" data-m="ext">RIG news DB</span></div></div>
+        <p class="what">10 hard-news stories + 10 reserves, read from the RIG news database (read-only).</p>
+        <details><summary>details</summary><ul>
+          <li>Groups reports of the same event; keeps war, conflict, disaster, deaths, democracy, unrest. Drops sports and entertainment.</li>
+          <li>A pick needs at least 8 different outlets covering it; scored on coverage and freshness.</li>
+          <li>Result: "Today's picks" on the Desk. Code: <code>select_stories.py</code></li></ul></details>
+      </div>
+      <div class="arrow"></div>
+      <div class="node" data-m="t7">
+        <div class="top"><span class="num">08:00</span><h3>Daily run starts</h3>
+          <div class="where"><span class="tag" data-m="t7">t7 job loop</span></div></div>
+        <p class="what">Each of the 10 picks becomes a 1-minute <b>VO only</b> story (9:16), and its script approves itself.</p>
+        <details><summary>details</summary><ul>
+          <li>Editors can also start a story by hand any time: Desk → New video (link, text or file).</li>
+          <li>Each story lives in one folder: <code>projects/&lt;id&gt;/project.json</code>.</li></ul></details>
+      </div>
+      <div class="arrow"></div>
+      <div class="node" data-m="t3" data-also="ext">
+        <div class="top"><span class="num">STEP 1</span><h3>Write the script</h3>
+          <div class="where"><span class="tag" data-m="t3">t3 · Gemma 4 26B</span><span class="tag" data-m="ext">Groq if t3 down</span></div></div>
+        <p class="what">The article becomes beats: a line to speak, the picture it needs, and a YouTube search line for each.</p>
+        <details><summary>details</summary><ul>
+          <li>Code checks, not a second AI: length within ±10%, names and numbers must appear in the article. Up to 3 tries.</li>
+          <li>Anchor stories get anchor parts and footage parts, plus headline, ticker and facts.</li></ul></details>
+      </div>
+
+      <svg class="fork" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 V12 H25 V34 M50 12 H75 V34"/></svg>
+      <div class="split">
+        <div class="node" data-m="t3">
+          <div class="top"><span class="num">STEP 2</span><h3>Voice</h3>
+            <div class="where"><span class="tag" data-m="t3">t3 · Chatterbox</span></div></div>
+          <p class="what">The anchor's cloned voice reads every part, 3 takes each; the clearest take is kept.</p>
+          <details><summary>details</summary><ul>
+            <li>Numbers are written out for speech ("twenty twenty-six", "per cent").</li>
+            <li>Best take by word accuracy (Whisper transcribes each take).</li>
+            <li>The writer is unloaded first: t3's GPU holds one model at a time.</li></ul></details>
+        </div>
+        <div class="node" data-m="t7" data-also="t8 ext">
+          <div class="top"><span class="num">STEP 3</span><h3>Find footage</h3>
+            <div class="where"><span class="tag" data-m="t7">t7 backend</span><span class="tag" data-m="t8">t8 vision LLM</span><span class="tag" data-m="ext">YouTube via WARP</span></div></div>
+          <p class="what">Searches YouTube per beat, reads captions, and finds the moments that match the text.</p>
+          <details><summary>details</summary><ul>
+            <li>Only videos uploaded from 3 days before the event; up to 10 videos per search line.</li>
+            <li>Too few results: rare names are re-spelled the way video titles spell them, then it searches again.</li>
+            <li>Downloads go through the WARP proxy, because YouTube blocks the office IP.</li></ul></details>
+        </div>
+      </div>
+      <svg class="join" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0 V18 H75 V0 M50 18 V30"/><polygon class="head" points="48.6,28 51.4,28 50,34"/></svg>
+
+      <div class="node" data-m="t7">
+        <div class="top"><span class="num">STEP 4</span><h3>Check the clips and build the edit</h3>
+          <div class="where"><span class="tag" data-m="t7">t7 · Qwen3-VL + SigLIP</span></div></div>
+        <p class="what">A vision model looks at the shots and picks 1–3 per beat, cut on the voice's pauses, with a scene-sound suggestion.</p>
+        <details><summary>details</summary><ul>
+          <li>Six passes: split into shots → rank against the line → vision pick → fit to the voice → review the whole edit → no close repeats.</li>
+          <li>Rejects presenters, studios, promos, maps and text cards.</li>
+          <li>A beat short of footage gets the story's own news photos.</li></ul></details>
+      </div>
+      <div class="arrow"></div>
+
+      <div class="decision">
+        <div class="diamond"><b>STEP 5 · Was the event filmed?</b><span>More than 35% text on screen, or a beat short of pictures?</span></div>
+      </div>
+      <svg class="fork" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 V12 H25 V34 M50 12 H75 V34"/></svg>
+      <div class="outcomes">
+        <div class="out no"><span class="yn">NO · FILMED</span><b>Stays VO only, 9:16</b>Real footage with the narrator's voice over it.</div>
+        <div class="out yes"><span class="yn">YES · NOT REALLY FILMED</span><b>Switches to Anchor + VO, 16:9</b>An AI anchor presents it. <span class="loop">↺ written, voiced, searched and checked again (steps 1–4)</span></div>
+      </div>
+      <svg class="join" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0 V18 H75 V0 M50 18 V30"/><polygon class="head" points="48.6,28 51.4,28 50,34"/></svg>
+
+      <div class="node human" data-m="air">
+        <div class="top"><span class="num">STEP 6 · DAYTIME</span><h3>Editor checks the footage</h3>
+          <div class="where"><span class="tag" data-m="air">site · Visuals page</span></div></div>
+        <span class="who">EDITOR</span>
+        <p class="what">Plays the edit, swaps or removes shots, adjusts the sound, then presses <b>Continue</b> to queue the render.</p>
+        <details><summary>details</summary><ul>
+          <li>Stories arrive with clips and sound already chosen; the editor only fixes what is wrong.</li>
+          <li>Can switch the format by hand, re-voice a line ("slower", "Lipetsk is LEE-petsk"), or rewrite.</li></ul></details>
+      </div>
+      <div class="arrow lbl-wrap"><span class="arrow-label">render queue</span></div>
+      <div class="window">Waits for the render window <small>00:00–07:00 IST · oldest first · one at a time</small></div>
+
+      <svg class="fork" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 V12 H25 V34 M50 12 H75 V34"/></svg>
+      <div class="split">
+        <div class="lane">
+          <div class="lane-title">VO only · 9:16</div>
+          <div class="node" data-m="t7">
+            <div class="top"><span class="num">STEP 7a</span><h3>Make the vertical video</h3>
+              <div class="where"><span class="tag" data-m="t7">t7 · ~minutes</span></div></div>
+            <ol class="steps">
+              <li><span><b>Download</b> each shot at up to 1080p</span></li>
+              <li><span><b>Reframe to 9:16</b>: steady crop, follow the subject, or fit over a blur</span></li>
+              <li><span><b>Crop check</b>: if the crop loses what mattered, show the whole frame</span></li>
+              <li><span><b>Scene sound</b> (HunyuanVideo-Foley), under the voice; no music</span></li>
+              <li><span><b>Captions</b>, title card, quote cards; one final encode</span></li>
+            </ol>
+          </div>
+        </div>
+        <div class="lane">
+          <div class="lane-title">Anchor · 16:9</div>
+          <div class="node" data-m="t7" data-also="t3">
+            <div class="top"><span class="num">STEP 7b</span><h3>Render the anchor</h3>
+              <div class="where"><span class="tag" data-m="t3">t3 audio</span><span class="tag" data-m="t7">t7 ComfyUI H3 · ~8 min/part</span></div></div>
+            <ol class="steps">
+              <li><span><b>Time-fit the voice</b> to whole video shots (on t3)</span></li>
+              <li><span><b>Generate the anchor</b> lip-syncing to that voice (MiniMax H3)</span></li>
+              <li><span><b>Lip-sync check</b>: more than 2 frames off → held for an editor</span></li>
+              <li><span><b>Assemble</b>: footage under VO parts, story footage on the studio wall</span></li>
+              <li><span><b>TV graphics</b> (name, headline, ticker) and the DNL outro</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <svg class="join" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M25 0 V18 H75 V0 M50 18 V30"/><polygon class="head" points="48.6,28 51.4,28 50,34"/></svg>
+
+      <div class="node" data-m="ext" data-also="t7">
+        <div class="top"><span class="num">STEP 8 · AFTER EACH RENDER</span><h3>Upload to YouTube, unlisted</h3>
+          <div class="where"><span class="tag" data-m="ext">DNL YouTube channel</span></div></div>
+        <p class="what">Goes into the <b>Awaiting approval</b> playlist, not visible to the public yet.</p>
+        <details><summary>details</summary><ul>
+          <li>Sent in 4 MB pieces; a dropped connection resumes where it stopped.</li>
+          <li>The YouTube video id is saved at once, so a retry never uploads twice.</li></ul></details>
+      </div>
+      <div class="arrow"></div>
+      <div class="node human" data-m="air">
+        <div class="top"><span class="num">STEP 9 · MORNING</span><h3>Editor decides on the Render page</h3>
+          <div class="where"><span class="tag" data-m="air">site · Render page / Desk</span></div></div>
+        <span class="who">EDITOR</span>
+        <p class="what">Watches the finished video and chooses one of three:</p>
+      </div>
+      <svg class="fork" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 V12 H17 V34 M50 12 V34 M50 12 H83 V34"/></svg>
+      <div class="ends">
+        <div class="end" data-m="t8"><b>Post</b>Public on YouTube and in DNL's Video Bulletin. "Post all" does every ready video at once.</div>
+        <div class="end" data-m="t3"><b>Remake</b>Back to Review to change it, or straight back into tonight's render queue as it is.</div>
+        <div class="end" data-m="air"><b>Discard</b>The story leaves the Desk and the Library.</div>
+      </div>
+      <p class="notes" style="width:min(100%,860px);margin-top:14px">An <b>anchor-only</b> video posts itself 60 minutes after its render if nobody posted it sooner. DNL's CMS "Approve" has the same effect as Post.</p>
+    </div>
+  </section>
+
+  <!-- ===================== machines ===================== -->
+  <section aria-labelledby="mach-h">
+    <div class="sec-head">
+      <span class="eyebrow">Where it runs</span>
+      <h2 id="mach-h">Three office machines and a few outside services</h2>
+      <p>The machines talk over Tailscale, a private network. They are shared with other teams, and RIG-Video runs without admin rights.</p>
+    </div>
+    <div class="machines">
+      <div class="mcard" data-m="t7"><div><h3>trijya-7</h3><span class="gpu">RTX 4090 · the main box</span></div>
+        <ul><li><b>Website + API + job loop</b><span>:8770 · rigtvnews.rig360media.com</span></li>
+          <li><b>Footage search</b><span>:8787 · started on demand</span></li>
+          <li><b>Clip checker</b><span>Qwen3-VL 8B :11620</span></li>
+          <li><b>Anchor renders</b><span>ComfyUI + MiniMax H3</span></li>
+          <li><b>9:16 videos + scene sound</b><span>reframe tools · Foley XL</span></li>
+          <li><b>Releases</b><span>GitHub Actions runner</span></li></ul></div>
+      <div class="mcard" data-m="t3"><div><h3>trijya-3</h3><span class="gpu">RTX 3080 Ti</span></div>
+        <ul><li><b>Script writer</b><span>Gemma 4 26B :8780</span></li>
+          <li><b>Voice</b><span>Chatterbox, 3 takes a part</span></li>
+          <li><b>Audio timing for anchors</b><span>Rubber Band</span></li></ul>
+        <p class="notes">Writer and voice take turns on the one GPU.</p></div>
+      <div class="mcard" data-m="t8"><div><h3>trijya-8</h3><span class="gpu">RTX 4070</span></div>
+        <ul><li><b>Vision model</b><span>Qwen3-VL 8B :11610</span></li>
+          <li><b>Footage search language work</b><span>finding moments</span></li>
+          <li><b>Backup clip checker</b><span>when t7's is down</span></li></ul></div>
+      <div class="mcard" data-m="ext"><div><h3>Outside</h3><span class="gpu">internet services</span></div>
+        <ul><li><b>RIG news database</b><span>Postgres · read-only</span></li>
+          <li><b>YouTube</b><span>search, download, upload, post</span></li>
+          <li><b>Cloudflare</b><span>WARP for downloads · tunnel for the site</span></li>
+          <li><b>Groq</b><span>backup AI only</span></li>
+          <li><b>Photo search</b><span>Tavily · SerpAPI · Bing · Wikimedia</span></li></ul></div>
+    </div>
+  </section>
+
+  <!-- ===================== site ===================== -->
+  <section aria-labelledby="site-h">
+    <div class="sec-head">
+      <span class="eyebrow">The editor's site</span>
+      <h2 id="site-h">What an editor clicks through</h2>
+      <p>Each story moves through four steps. A finished story opens on Render.</p>
+    </div>
+    <div class="site">
+      <div class="pages">
+        <div class="pg"><div class="card"><h3>Landing</h3><span class="path">/</span><ul><li>Public page</li></ul></div></div>
+        <div class="pg"><div class="card"><h3>Sign in</h3><span class="path">/signin</span><ul><li>Email + password</li><li>5 wrong tries locks 15 min</li></ul></div></div>
+        <div class="pg"><div class="card"><h3>Desk</h3><span class="path">/desk</span><ul><li>Today's picks</li><li>In progress</li><li>Needs you</li><li>Render queue</li><li>Ready to post</li><li>Just finished</li></ul><span class="btn">Post all</span></div></div>
+        <div class="pg story"><div class="card"><h3>1 Script</h3><span class="path">/story/…/script</span><ul><li>Read, rewrite</li><li>Anchor, headline</li></ul><span class="btn">Approve</span></div></div>
+        <div class="pg story"><div class="card"><h3>2 Visuals</h3><span class="path">/story/…/visuals</span><ul><li>The edit, per beat</li><li>Swap, remove, sound</li><li>Switch format</li></ul><span class="btn">Continue</span></div></div>
+        <div class="pg story"><div class="card"><h3>3 Review</h3><span class="path">/story/…/review</span><ul><li>Play the story</li><li>New voice take</li><li>Outro on/off</li></ul></div></div>
+        <div class="pg story"><div class="card"><h3>4 Render</h3><span class="path">/story/…/render</span><ul><li>Finished video</li><li>Remake · Discard</li></ul><span class="btn">Post</span></div></div>
+      </div>
+      <div class="storybrace"><span></span><span>one story · daily stories arrive already past step 1</span></div>
+    </div>
+  </section>
+
+  <!-- ===================== recovery ===================== -->
+  <section aria-labelledby="rec-h">
+    <div class="sec-head">
+      <span class="eyebrow">When something breaks</span>
+      <h2 id="rec-h">It picks itself back up</h2>
+      <p>The machines restart on their own (t7 around 07:00 every day). Nobody has to do anything.</p>
+    </div>
+    <div class="recover">
+      <div class="rstep"><b>Machine boots</b>Linux starts with Windows; every service starts by itself.</div>
+      <div class="rstep"><b>Jobs resume</b>A cut-off job starts again, at most twice; then it waits for an editor's "Try again".</div>
+      <div class="rstep"><b>Renders requeue</b>A cut-off render goes back in the queue for the next window.</div>
+      <div class="rstep"><b>Posts never repeat</b>A cut-off upload shows "Post again" instead of risking a double upload.</div>
+      <div class="rstep"><b>Health check</b><code>doctor</code> at 07:30 and 23:30 fails loudly if anything is off.</div>
+    </div>
+  </section>
+
+  <p class="notes">Source: RIG-Video handoff document (<code>docs/HANDOFF.md</code>), November 2026. Times are IST.</p>
+</div>
+
+<script>
+(() => {
+  const chips = [...document.querySelectorAll(".legend .chip")];
+  const board = document.querySelector(".wrap");
+  const items = [...document.querySelectorAll(".node, .end, .mcard")];
+  let on = null;
+  chips.forEach((c) => c.addEventListener("click", () => {
+    on = on === c.dataset.m ? null : c.dataset.m;
+    chips.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.m === on)));
+    board.classList.toggle("dim", !!on);
+    items.forEach((el) => {
+      const ms = [el.dataset.m, ...(el.dataset.also || "").split(" ")];
+      el.classList.toggle("hit", !!on && ms.includes(on));
+    });
+  }));
+})();
+</script>
