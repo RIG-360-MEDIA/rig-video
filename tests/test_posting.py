@@ -15,7 +15,7 @@ def test_post_defaults(ed):
     p = at_stage("done")
     d = ed.get(f"/api/projects/{p['id']}/post").json()
     assert d["platforms"] == ["youtube"] and d["title"] == p["headline"]
-    assert d["description"].startswith("Video Bulletin") and "AI-generated voice" in d["description"]
+    assert d["description"].strip()                                # its words: test_description.py (user 2026-12-09)
 
 
 def test_long_headline_is_cut_on_a_word(ed):
