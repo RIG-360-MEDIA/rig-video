@@ -368,6 +368,10 @@ def monitor():
                 monitor.day_t = time.time()
                 stop_by_day()
                 nightgpu.release()                                  # 07:00: the other teams' GPU services come back
+            if store.in_window() and os.environ.get("RIGVIDEO_FORMAT_CAP") and all(
+                    store.capped(f) for f in ("vo_only", "anchor_vo")):  # every format at its target: the night is done
+                print(f"night done: {store.made_tonight()} made since {store.run_start():%H:%M}", flush=True)
+                (store.DATA / "night_done").write_text(store.run_start().isoformat())   # next tick: stop_by_day + release
             if store.in_window() and time.time() - getattr(monitor, "gpu_t", 0) > 30:
                 monitor.gpu_t = time.time()                         # the night window: t7's GPU is ours alone (nightgpu)
                 nightgpu.claim()
@@ -415,7 +419,9 @@ def start_render():
     if not store.in_render_window():
         return
     late = store.now().time() >= LAST_ANCHOR
-    nxt = next((x for x in queue() if x["render"]["state"] == "queued" and not (late and x.get("format") != "vo_only")), None)
+    made = store.made_tonight()                                     # a format at its target renders no more tonight
+    nxt = next((x for x in queue() if x["render"]["state"] == "queued" and not (late and x.get("format") != "vo_only")
+                and not store.capped(x.get("format"), made)), None)
     if nxt:
         store.update(nxt["id"], lambda x: x["render"].update(state="rendering"))
         spawn(nxt["id"], "render")
@@ -1256,16 +1262,7 @@ def post_text(p):
     """YouTube title + description; the "Read the full story" line maps the video to its DNL story
     in the CMS (src/lib/youtube/client.ts storyIdOf)."""
     title = p["headline"] if len(p["headline"]) <= 100 else p["headline"][:97].rsplit(" ", 1)[0] + "..."
-    link = (p.get("source") or {}).get("url") or ""
-    secs = p["versions"].get(p["format"]) or []
-    lines = ["Video Bulletin", "", secs[0]["text"] if secs else ""]
-    if "/long-read/" in link:
-        lines += ["", f"Read the full story: {link}"]
-    who = next((a["name"] for a in registry() if a["id"] == p["anchorId"]), None)
-    lines += ["", f"Voiced by {who or 'an AI voice'}, an AI-generated voice." if p["format"] == "vo_only" else
-              f"Presented by {who or 'an AI anchor'}, an AI-generated news anchor.",
-              "The script is written from Democracy News Live's reporting."]
-    return title, "\n".join(lines).strip()
+    return title, store.post_description(p)                        # the AI label rides on the upload (containsSyntheticMedia)
 
 
 @app.get("/api/projects/{pid}/post")

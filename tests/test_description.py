@@ -1,0 +1,78 @@
+"""User 2026-12-09: the YouTube description says what the story is about (written by the script model) and links the
+full story, for both formats; tonight's run stops each format at RIGVIDEO_FORMAT_CAP videos, and the whole night once
+every format is there."""
+import datetime as dt
+
+import app as api
+import store
+import worker
+from conftest import at_stage
+
+URL = "https://democracynewslive.com/news/floods-abc"
+
+
+def test_description_is_the_story_and_its_link_for_both_formats():
+    for fmt in ("vo_only", "anchor_vo"):
+        p = at_stage("done", fmt=fmt)
+        store.update(p["id"], lambda q: (q["source"].update(url=URL, text="Floods hit Kathmandu on Monday. Ten died. More rain is due."),
+                                          q.update(ytSummary="Floods in Kathmandu killed ten people on Monday.")))
+        d = api.post_text(store.read(p["id"]))[1]
+        assert d == f"Floods in Kathmandu killed ten people on Monday.\n\nRead the full story: {URL}"
+        assert "AI" not in d and "anchor" not in d.lower()
+
+
+def test_without_the_models_summary_the_articles_opening_is_used():
+    p = at_stage("done")
+    store.update(p["id"], lambda q: q["source"].update(url=URL, text="Floods hit Kathmandu on Monday. Ten died. More rain is due."))
+    assert api.post_text(store.read(p["id"]))[1].startswith("Floods hit Kathmandu on Monday. Ten died.\n\nRead the full story")
+
+
+def test_describe_saves_the_models_summary(monkeypatch):
+    p = at_stage("done")
+    monkeypatch.setattr(store, "gpu", lambda use: __import__("contextlib").nullcontext())
+    monkeypatch.setattr(worker.writer, "ask", lambda *a, **k: {"summary": "  Ten died in   Kathmandu floods. "})
+    worker.describe(store.read(p["id"]))
+    assert store.read(p["id"])["ytSummary"] == "Ten died in Kathmandu floods."
+    monkeypatch.setattr(worker.writer, "ask", lambda *a, **k: (_ for _ in ()).throw(OSError("t3 down")))
+    q = at_stage("done")
+    worker.describe(store.read(q["id"]))                             # trouble: no summary, no crash
+    assert "ytSummary" not in store.read(q["id"])
+
+
+def made(fmt, at):
+    p = at_stage("done", fmt=fmt)
+    store.update(p["id"], lambda q: q.update(final={"state": "ready", "builtAt": at.isoformat(), "fp": store.final_fp(q)}))
+    return p
+
+
+def test_a_format_at_its_cap_renders_no_more_and_the_night_closes_when_all_are(monkeypatch):
+    monkeypatch.setenv("RIGVIDEO_RENDER_WINDOW", "01:00-12:00")
+    monkeypatch.setenv("RIGVIDEO_FORMAT_CAP", "2")
+    t = dt.datetime(2026, 12, 10, 5, 0, tzinfo=store.IST)
+    monkeypatch.setattr(store, "now", lambda: t)
+    assert store.run_start() == dt.datetime(2026, 12, 10, 1, 0, tzinfo=store.IST)
+    made("vo_only", t - dt.timedelta(hours=10))                     # last night's: not counted
+    made("vo_only", t - dt.timedelta(hours=2)); made("vo_only", t - dt.timedelta(hours=1))
+    assert store.made_tonight() == {"vertical": 2, "anchor": 0}
+    assert store.capped("vo_only") and not store.capped("anchor_vo") and not store.capped("anchor_only")
+    monkeypatch.delenv("RIGVIDEO_FORMAT_CAP")
+    assert not store.capped("vo_only")                              # no cap set: nothing stops
+    assert store.in_window()
+    (store.DATA / "night_done").write_text(store.run_start().isoformat())
+    assert not store.in_window() and store.in_window(t)             # closed tonight; a given time is still just the clock
+    monkeypatch.setattr(store, "now", lambda: t + dt.timedelta(days=1))
+    assert store.in_window()                                        # the next night opens as usual
+
+
+def test_start_render_skips_a_capped_format(monkeypatch, spawned):
+    monkeypatch.setenv("RIGVIDEO_RENDER_WINDOW", "01:00-12:00")
+    monkeypatch.setenv("RIGVIDEO_FORMAT_CAP", "1")
+    t = dt.datetime(2026, 12, 10, 5, 0, tzinfo=store.IST)
+    monkeypatch.setattr(store, "now", lambda: t)
+    made("vo_only", t - dt.timedelta(hours=1))
+    v = at_stage("render", fmt="vo_only")
+    a = at_stage("render", fmt="anchor_vo")
+    for x in (v, a):
+        store.update(x["id"], lambda q: q.setdefault("render", {}).update(state="queued", queuedAt=t.isoformat()))
+    api.start_render()
+    assert [s[:2] for s in spawned if s[1] == "render"] == [(a["id"], "render")] and a["id"] != v["id"]

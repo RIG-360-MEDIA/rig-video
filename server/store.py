@@ -217,9 +217,46 @@ def window():
     return os.environ.get("RIGVIDEO_RENDER_WINDOW", "00:00-07:00")
 
 
+def run_start(t=None):
+    """When tonight's run began: the window's start today, or yesterday's before it."""
+    t = t or now()
+    s = dt.datetime.combine(t.date(), dt.time.fromisoformat(window().split("-")[0]), IST)
+    return s if t >= s else s - dt.timedelta(days=1)
+
+
+def night_done():
+    """The run closed early tonight: every format reached its target (FORMAT_CAP). Marker DATA/night_done holds the
+    run's start; the next night's start differs, so it opens as usual."""
+    f = DATA / "night_done"
+    return f.exists() and f.read_text().strip() == run_start().isoformat()
+
+
+def made_tonight():
+    """Final videos made since tonight's run began, by kind: "vertical" (VO only, 9:16) and "anchor" (anchor formats)."""
+    out, s = {"vertical": 0, "anchor": 0}, run_start()
+    for p in all_projects():
+        f = public(p).get("final") or {}
+        if f.get("state") == "ready" and f.get("builtAt") and dt.datetime.fromisoformat(f["builtAt"]) >= s:
+            out[kind(p.get("format"))] += 1
+    return out
+
+
+def kind(fmt):
+    return "vertical" if fmt == "vo_only" else "anchor"
+
+
+def capped(fmt, made=None):
+    """RIGVIDEO_FORMAT_CAP (user 2026-12-09: 10 vertical + 10 anchor, to time a full automatic run): a format that has
+    made that many videos tonight renders no more; unset or 0 = no cap."""
+    cap = int(os.environ.get("RIGVIDEO_FORMAT_CAP") or 0)
+    return bool(cap) and (made or made_tonight())[kind(fmt)] >= cap
+
+
 def in_window(t=None):
     """The night window (window()). Every GPU step (script, voice, footage search, clip check, final video, render)
-    runs only inside it: by day the GPUs are other teams' (user 2026-11-30)."""
+    runs only inside it: by day the GPUs are other teams' (user 2026-11-30). Closed early once night_done()."""
+    if t is None and night_done():
+        return False
     a, b = (dt.time.fromisoformat(x) for x in window().split("-"))
     t = (t or now()).time()
     return a <= t < b if a < b else t >= a or t < b
@@ -250,6 +287,18 @@ def final_fp(p):
               for c in b["cuts"]]]
              for b in e["beats"]] + [s["voice"]["pick"] for s in secs]
     return hashlib.sha1(json.dumps(parts).encode()).hexdigest()[:12]
+
+
+def post_description(p):
+    """The YouTube description (user 2026-12-09): what the story is about, written by the script model
+    (`ytSummary`, worker.describe), else the article's opening, then the link to the full story. Both formats.
+    "Read the full story: <link>" is the line DNL's CMS maps the video to its story by."""
+    s = p.get("ytSummary")
+    if not s:
+        text = " ".join(((p.get("source") or {}).get("text") or "").split())
+        s = " ".join(re.split(r"(?<=[.!?])\s+", text)[:2])[:400] or p.get("headline", "")
+    link = (p.get("source") or {}).get("url") or ""
+    return s + (f"\n\nRead the full story: {link}" if link else "")
 
 
 def public(p):
