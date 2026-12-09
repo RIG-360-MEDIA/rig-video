@@ -106,3 +106,15 @@ def test_decide_type_gives_an_anchor_once_the_9_16s_are_full(monkeypatch):
     worker.decide_type(store.read(p["id"]))
     q = store.read(p["id"])
     assert q["format"] == "anchor_vo" and "target is reached" in q["formatWhy"]["text"]
+
+
+def test_writer_limits_come_from_the_environment(monkeypatch):
+    import importlib
+    import writer
+    monkeypatch.setenv("RIGVIDEO_WRITER_FIRST_TOKEN_S", "300")
+    monkeypatch.setenv("RIGVIDEO_WRITER_MIN_TPS", "0.5")
+    w = importlib.reload(writer)
+    assert (w.FIRST_TOKEN_S, w.MIN_TPS) == (300.0, 0.5)
+    monkeypatch.delenv("RIGVIDEO_WRITER_FIRST_TOKEN_S"); monkeypatch.delenv("RIGVIDEO_WRITER_MIN_TPS")
+    w = importlib.reload(writer)
+    assert (w.FIRST_TOKEN_S, w.MIN_TPS) == (45, 6)
