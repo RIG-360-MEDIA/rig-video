@@ -75,6 +75,10 @@ class Busy(RuntimeError):
 
 BUSY = "The script writer's GPU is busy with other work right now. Try again in a few minutes."
 FIRST_TOKEN_S, MIN_TPS, CHECK_AFTER_S = 45, 6, 15   # uncontended: first token in seconds, ~20 tok/s; contended (2026-11-14): 136 s, 0.9 tok/s
+# t3 shared with other teams can be slower than these for hours (2026-12-10: prompts read at ~20 tok/s, every script given up
+# as busy and started again); RIGVIDEO_WRITER_FIRST_TOKEN_S / RIGVIDEO_WRITER_MIN_TPS let the deploy wait it out instead
+FIRST_TOKEN_S = float(os.environ.get("RIGVIDEO_WRITER_FIRST_TOKEN_S") or FIRST_TOKEN_S)
+MIN_TPS = float(os.environ.get("RIGVIDEO_WRITER_MIN_TPS") or MIN_TPS)
 
 
 def ask(system_prompt, user, json_schema, max_tokens, log=print):
