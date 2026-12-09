@@ -160,7 +160,7 @@ def setup(n):
 def env():
     e = dict(os.environ)
     e.update(SIM=str(SIM), SIM_PY=TOOLS_PY, STUDIO_DATA=str(DATA), RIGVIDEO_APP=str(APP / "studio-app"),
-             RIGVIDEO_CLOCK_FILE=str(SIM / "clock"), RIGVIDEO_NO_SELECTION="1", RIGVIDEO_DAILY_AUTO="1",
+             RIGVIDEO_CLOCK_FILE=str(SIM / "clock"), RIGVIDEO_NO_SELECTION="1", RIGVIDEO_NIGHT_GPU="0", RIGVIDEO_DAILY_AUTO="1",
              RIGVIDEO_FOOTAGE_API="http://127.0.0.1:18787/api", RIGVIDEO_FOOTAGE_PORT="18787",
              RIGVIDEO_COMFY_MATCH="[m]ain.py --listen 0.0.0.0 --port 18199",
              VO_YTDLP=str(REPO / "tests/sim/fakebin/ytdlp"), VO_VLM="http://127.0.0.1:18620/v1", VO_CACHE=str(SIM / "vo_cache"),

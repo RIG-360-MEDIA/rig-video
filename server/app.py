@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import nightgpu  # noqa: E402
 import store  # noqa: E402
 
 APPDIR = pathlib.Path(os.environ.get("RIGVIDEO_APP", store.HOME / "anchor-studio" / "studio-app"))
@@ -366,6 +367,10 @@ def monitor():
             if not store.in_window() and time.time() - getattr(monitor, "day_t", 0) > 60:
                 monitor.day_t = time.time()
                 stop_by_day()
+                nightgpu.release()                                  # 07:00: the other teams' GPU services come back
+            if store.in_window() and time.time() - getattr(monitor, "gpu_t", 0) > 30:
+                monitor.gpu_t = time.time()                         # the night window: t7's GPU is ours alone (nightgpu)
+                nightgpu.claim()
             if time.time() - getattr(monitor, "dog_t", 0) > 60:
                 monitor.dog_t = time.time()
                 watchdog()

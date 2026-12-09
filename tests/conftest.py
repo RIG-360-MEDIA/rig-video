@@ -23,6 +23,7 @@ for k in [k for k in os.environ if k.endswith(("_API_KEY", "_KEY", "_TOKEN", "_D
     del os.environ[k]
 os.environ["RIGVIDEO_APP"] = str(ROOT / "studio-app")
 os.environ["RIGVIDEO_NO_SELECTION"] = "1"
+os.environ["RIGVIDEO_NIGHT_GPU"] = "0"                             # tests never stop real services (test_nightgpu turns it on with fakes)
 os.environ.pop("RIGVIDEO_DAILY_AUTO", None)
 os.environ.pop("RIGVIDEO_RENDER_WINDOW", None)
 for p in (ROOT / "server", ROOT / "studio-app" / "pipeline"):
