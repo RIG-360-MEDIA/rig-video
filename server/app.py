@@ -379,6 +379,8 @@ def monitor():
                 monitor.dog_t = time.time()
                 watchdog()
                 retry_daily()
+                if os.environ.get("RIGVIDEO_FORMAT_CAP") and store.in_window():
+                    vertical_full_to_anchor()
             start_render()
             today = store.DATA / "selection" / f"{store.run_day()}.json"   # tonight's picks, made from 17:00 IST
             repick = store.DATA / "selection" / "repick"            # an editor changed the list: pick again
@@ -425,6 +427,27 @@ def start_render():
     if nxt:
         store.update(nxt["id"], lambda x: x["render"].update(state="rendering"))
         spawn(nxt["id"], "render")
+
+
+def vertical_full_to_anchor():
+    """User 2026-12-09: once tonight's 9:16 videos reach RIGVIDEO_FORMAT_CAP, a daily story already set to 9:16 but not
+    made yet becomes an anchor story (script, voices, footage and render for it); undecided ones get an anchor when
+    their type is decided (worker.decide_type). Not one with a job at work or its render running."""
+    made = store.made_tonight()
+    if not store.capped("vo_only", made) or store.capped("anchor_vo", made):
+        return
+    for p in store.all_projects("dnl"):
+        f = store.public(p).get("final") or {}
+        if not p.get("_daily") or p.get("format") != "vo_only" or f.get("state") == "ready" \
+                or (p.get("render") or {}).get("state") in ("rendering", "assembling") \
+                or any(j.get("state") == "running" and alive(j.get("os_pid")) for j in (p.get("_jobs") or {}).values()):
+            continue
+        out = {}
+        store.update(p["id"], lambda q: out.update(job=store.switched(q, "anchor_vo", "Tonight's 9:16 target is reached: given an anchor.", "auto")))
+        store.update(p["id"], lambda q: q["formatWhy"].update(decided=True))
+        print(f"9:16 full: {p['id']} -> anchor ({out['job']})", flush=True)
+        for job in (["write"] if out["job"] == "write" else ["voice", "search"]):
+            spawn(p["id"], job)
 
 
 def retry_daily():

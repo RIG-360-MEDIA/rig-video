@@ -1410,8 +1410,10 @@ def decide_type(p):
     if not p.get("_daily") or (p.get("formatWhy") or {}).get("decided"):
         return
     share, short = store.text_share(p)
-    keep = share <= 0.35 and not short
-    why = (f"Daily run: {round(share * 100)}% of the shots are text" + (f", {len(short)} beat(s) short of pictures" if short else "")
+    full = store.capped("vo_only")                                  # tonight's 9:16 target reached: the rest get anchors
+    keep = share <= 0.35 and not short and not full
+    why = ("Daily run: tonight's 9:16 target is reached: given an anchor." if full and share <= 0.35 and not short else
+           f"Daily run: {round(share * 100)}% of the shots are text" + (f", {len(short)} beat(s) short of pictures" if short else "")
            + (": no anchor." if keep else ": given an anchor."))
     if keep:
         store.update(p["id"], lambda q: q["formatWhy"].update(text=why, decided=True, at=store.stamp()))
