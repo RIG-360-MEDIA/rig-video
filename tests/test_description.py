@@ -118,3 +118,11 @@ def test_writer_limits_come_from_the_environment(monkeypatch):
     monkeypatch.delenv("RIGVIDEO_WRITER_FIRST_TOKEN_S"); monkeypatch.delenv("RIGVIDEO_WRITER_MIN_TPS")
     w = importlib.reload(writer)
     assert (w.FIRST_TOKEN_S, w.MIN_TPS) == (45, 6)
+
+
+def test_a_placeholder_summary_is_not_used(monkeypatch):
+    p = at_stage("done")
+    monkeypatch.setattr(store, "gpu", lambda use: __import__("contextlib").nullcontext())
+    monkeypatch.setattr(worker.writer, "ask", lambda *a, **k: {"summary": "..."})
+    worker.describe(store.read(p["id"]))
+    assert "ytSummary" not in store.read(p["id"]) and '"..."' not in worker.DESCRIBE

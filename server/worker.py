@@ -1508,9 +1508,11 @@ def step_final(p, again=False):
 
 # ------------------------------------------------------------------ VO only: posting the final video
 
-DESCRIBE = """You write the YouTube description for a short news video. In 2 or 3 plain sentences (at most 60 words)
-say what happened, where, who is involved and why it matters, using only facts in the article. No hype, no hashtags,
-no emojis, no mention of a video, an anchor, a voice or AI. Return JSON {"summary": "..."}."""
+DESCRIBE = """You write the YouTube description for a short news video. Write 2 or 3 plain sentences (40 to 60 words)
+saying what happened, where, who is involved and why it matters, using only facts in the article. No hype, no hashtags,
+no emojis, no mention of a video, an anchor, a voice or AI. Put the sentences in the JSON field summary."""
+# 2026-12-10: with a '{"summary": "..."}' example in the prompt the model returned "..." for 4 of 6 videos
+MIN_SUMMARY = 20                                   # rejects "..." and stubs
 
 
 def describe(p):
@@ -1522,8 +1524,10 @@ def describe(p):
                              {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]},
                              max_tokens=400, log=log)
         s = " ".join(str(out.get("summary") or "").split())
-        if s:
+        if len(s) >= MIN_SUMMARY:                                   # a placeholder or a stub: the article's opening instead
             store.update(p["id"], lambda q: q.update(ytSummary=s[:600]))
+        else:
+            log(f"description: the script model returned {s!r}; using the article's opening")
     except Exception as e:
         log(f"description: the script model failed ({type(e).__name__}: {str(e)[:120]}); using the article's opening")
 
