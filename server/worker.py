@@ -1506,6 +1506,26 @@ def step_final(p, again=False):
 
 # ------------------------------------------------------------------ VO only: posting the final video
 
+DESCRIBE = """You write the YouTube description for a short news video. In 2 or 3 plain sentences (at most 60 words)
+say what happened, where, who is involved and why it matters, using only facts in the article. No hype, no hashtags,
+no emojis, no mention of a video, an anchor, a voice or AI. Return JSON {"summary": "..."}."""
+
+
+def describe(p):
+    """The video's description (user 2026-12-09), by the script model on t3. Saved as `ytSummary`; any trouble and
+    store.post_description falls back to the article's opening."""
+    try:
+        with store.gpu("writer"):
+            out = writer.ask(DESCRIBE, f"HEADLINE: {p['headline']}\n\nARTICLE:\n{(p['source'].get('text') or '')[:8000]}",
+                             {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]},
+                             max_tokens=400, log=log)
+        s = " ".join(str(out.get("summary") or "").split())
+        if s:
+            store.update(p["id"], lambda q: q.update(ytSummary=s[:600]))
+    except Exception as e:
+        log(f"description: the script model failed ({type(e).__name__}: {str(e)[:120]}); using the article's opening")
+
+
 def step_post(p, platform, upload_only=False):
     """YouTube, the DNL channel. Upload (by itself when the render is done): unlisted, into "Awaiting approval" - the
     same queue the CMS shows. Post (the site's Post / Post all, or anchor-only by itself an hour after its render):
@@ -1524,6 +1544,10 @@ def step_post(p, platform, upload_only=False):
     if missing:
         raise Say("YouTube is not connected on this machine yet. Tell the studio team.")
     yt = p["posts"]["youtube"]
+    if yt.get("auto") and not yt.get("videoId") and not p.get("ytSummary") and store.in_window():
+        describe(p)                                                 # the script model writes what the story is about
+        p = store.update(pid, lambda q: q["posts"]["youtube"].update(description=store.post_description(q)))
+        yt = p["posts"]["youtube"]
     token = publish._token()
     if not yt.get("videoId"):
         store.job(pid, "post", progress=0.2, note="Uploading to YouTube")
