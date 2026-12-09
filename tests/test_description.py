@@ -76,3 +76,33 @@ def test_start_render_skips_a_capped_format(monkeypatch, spawned):
         store.update(x["id"], lambda q: q.setdefault("render", {}).update(state="queued", queuedAt=t.isoformat()))
     api.start_render()
     assert [s[:2] for s in spawned if s[1] == "render"] == [(a["id"], "render")] and a["id"] != v["id"]
+
+
+def test_once_the_9_16s_are_full_the_rest_become_anchor_stories(monkeypatch, spawned):
+    monkeypatch.setenv("RIGVIDEO_RENDER_WINDOW", "01:00-12:00")
+    monkeypatch.setenv("RIGVIDEO_FORMAT_CAP", "1")
+    t = dt.datetime(2026, 12, 10, 5, 0, tzinfo=store.IST)
+    monkeypatch.setattr(store, "now", lambda: t)
+    waiting = at_stage("render", fmt="vo_only", _daily="2026-12-10", formatWhy={"by": "auto", "text": "", "at": "", "decided": True})
+    store.update(waiting["id"], lambda q: q.setdefault("render", {}).update(state="queued"))
+    api.vertical_full_to_anchor()
+    assert store.read(waiting["id"])["format"] == "vo_only" and spawned == []    # not full yet: nothing changes
+    made("vo_only", t - dt.timedelta(hours=1))
+    api.vertical_full_to_anchor()
+    q = store.read(waiting["id"])
+    assert q["format"] == "anchor_vo" and "target" in q["formatWhy"]["text"] and q["formatWhy"]["decided"]
+    assert "render" not in q and [s[1] for s in spawned] in (["write"], ["voice", "search"])
+
+
+def test_decide_type_gives_an_anchor_once_the_9_16s_are_full(monkeypatch):
+    monkeypatch.setenv("RIGVIDEO_RENDER_WINDOW", "01:00-12:00")
+    monkeypatch.setenv("RIGVIDEO_FORMAT_CAP", "1")
+    t = dt.datetime(2026, 12, 10, 5, 0, tzinfo=store.IST)
+    monkeypatch.setattr(store, "now", lambda: t)
+    monkeypatch.setattr(worker, "start_job", lambda *a: None)
+    made("vo_only", t - dt.timedelta(hours=1))
+    p = at_stage("visuals", fmt="vo_only", _daily="2026-12-10", formatWhy={"by": "auto", "text": "", "at": "", "decided": False})
+    monkeypatch.setattr(store, "text_share", lambda p: (0.1, []))   # would have stayed 9:16
+    worker.decide_type(store.read(p["id"]))
+    q = store.read(p["id"])
+    assert q["format"] == "anchor_vo" and "target is reached" in q["formatWhy"]["text"]
