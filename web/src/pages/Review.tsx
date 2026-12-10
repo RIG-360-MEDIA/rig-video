@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import WaveSurfer from "wavesurfer.js";
 import { Play, Pause, ArrowCounterClockwise, Microphone, VideoCamera, Lock, ArrowRight, CheckCircle, Waveform, Queue, Robot, FilmSlate, Warning, YoutubeLogo, InstagramLogo, FacebookLogo, ArrowSquareOut, PaperPlaneTilt } from "@phosphor-icons/react";
-import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo, nightWindow } from "@/data/store";
+import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo, savePostText, nightWindow } from "@/data/store";
 import type { Project, Section } from "@/data/types";
 import { useProject } from "@/components/story";
 import { RoughCutPlayer, buildCut, buildVoCut, PhonePlayer, type CutSeg, type VoSeg } from "@/components/player";
@@ -378,6 +378,7 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
   const making = !current && (f?.state === "building" || p.render?.state === "rendering");
   const pct = Math.round((f?.progress ?? 0) * 100);
   const canPost = current && !["posting", "posted", "uploading"].includes(yt?.state ?? "");
+  const text = usePostText(p);
   const open_ = yt?.url && <> <a href={yt.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2">Open <ArrowSquareOut size={11} /></a></>;
   const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
   return (
@@ -415,6 +416,8 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
         <Check ok={!short}>{short ? `${short} ${short === 1 ? "beat is" : "beats are"} short; ${short === 1 ? "its" : "their"} pictures run out early` : "Every beat is filled"}</Check>
       </ul>}
 
+      <PostText p={p} t={text} />
+
       <h3 className="mt-5 mb-2 text-[12.5px] font-semibold text-g8">Accounts</h3>
       <ul className="divide-y divide-g4 rounded-sm border border-g4 text-[13px]">
         <li className="flex items-start gap-2.5 p-2.5">
@@ -439,7 +442,7 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
           {yt?.state === "posted" ? <><CheckCircle size={15} weight="fill" />Posted</> : canPost ? <><PaperPlaneTilt size={15} weight="fill" />{yt?.state === "failed" ? "Post again" : "Post"}</> : <><Lock size={14} />Waiting for the final video</>}
         </Button></span>
       </Tip>
-      {open && <PostDialog p={p} onClose={() => setOpen(false)} />}
+      {open && <PostDialog p={p} text={text.value} onClose={() => setOpen(false)} />}
     </div>
   );
 }
@@ -471,16 +474,59 @@ function SocialRow({ p, name, current }: { p: Project; name: "instagram" | "face
   );
 }
 
-function PostDialog({ p, onClose }: { p: Project; onClose: () => void }) {
+type Text = { title: string; description: string };
+/** The Post card's title and description: the editor's saved text, else the post's, else the default (the story's
+ *  summary and link). Typing saves by itself after a pause. */
+function usePostText(p: Project) {
+  const yt = p.posts?.youtube;
+  const [value, setValue] = useState<Text | null>(() => p.postText?.title ? { title: p.postText.title, description: p.postText.description }
+    : yt?.title ? { title: yt.title, description: yt.description } : null);
+  const [state, setState] = useState<"" | "saving" | "saved" | string>("");
+  const timer = useRef(0);
+  useEffect(() => {
+    if (value) return;
+    postDefaults(p.id).then((d) => setValue((v) => v ?? { title: d.title, description: d.description })).catch((e) => setState(String(e?.message ?? e)));
+  }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  function change(v: Text) {
+    setValue(v);
+    window.clearTimeout(timer.current);
+    if (!v.title.trim()) { setState("Give it a title."); return; }
+    setState("saving");
+    timer.current = window.setTimeout(() => { void savePostText(p.id, v.title.trim(), v.description.trim()).then((err) => setState(err || "saved")); }, 800);
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return { value, state, change };
+}
+
+function PostText({ p, t }: { p: Project; t: ReturnType<typeof usePostText> }) {
+  const yt = p.posts?.youtube;
+  const locked = yt?.state === "posted" || yt?.state === "posting";
+  const v = t.value;
+  return (
+    <section className="mt-5" aria-labelledby={`pt-${p.id}`}>
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h3 id={`pt-${p.id}`} className="text-[12.5px] font-semibold text-g8">Title and description</h3>
+        <span className="text-[11.5px] text-g8" aria-live="polite">{locked ? "Posted with this text"
+          : t.state === "saving" ? "Saving…" : t.state === "saved" ? "Saved" : t.state ? <span className="text-warn">{t.state}</span> : "Used on every account"}</span>
+      </div>
+      {!v ? <div className="skeleton h-32 rounded-sm" /> : locked ? (
+        <div className="rounded-sm border border-g4 bg-g2 p-3 text-[13px]">
+          <p className="font-medium text-g10">{v.title}</p>
+          <p className="mt-1.5 whitespace-pre-wrap text-g9">{v.description}</p>
+        </div>
+      ) : <div className="space-y-3">
+        <label className="block"><span className="mb-1 flex justify-between text-[12px] text-g8"><span>Title</span><span className="edge">{v.title.length}/100</span></span>
+          <Input value={v.title} maxLength={100} onChange={(e) => t.change({ ...v, title: e.target.value })} /></label>
+        <label className="block"><span className="mb-1 block text-[12px] text-g8">Description</span>
+          <Textarea value={v.description} rows={7} onChange={(e) => t.change({ ...v, description: e.target.value })} /></label>
+      </div>}
+    </section>
+  );
+}
+
+function PostDialog({ p, text, onClose }: { p: Project; text: Text | null; onClose: () => void }) {
   const igOn = useStore((s) => s.accounts.includes("instagram"));
   const fbOn = useStore((s) => s.accounts.includes("facebook"));
-  const [text, setText] = useState<{ title: string; description: string } | null>(null);
-  const [err, setErr] = useState("");
-  useEffect(() => {
-    const yt = p.posts?.youtube;
-    if (yt?.title) { setText({ title: yt.title, description: yt.description }); return; }
-    postDefaults(p.id).then((d) => setText({ title: d.title, description: d.description })).catch((e) => setErr(String(e?.message ?? e)));
-  }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
   function go() {
     if (!text?.title.trim()) return;
     postVideo(p.id, "youtube", text.title.trim(), text.description.trim());
@@ -502,12 +548,11 @@ function PostDialog({ p, onClose }: { p: Project; onClose: () => void }) {
           <FacebookLogo size={18} weight="fill" className="mt-px shrink-0 text-[#1877f2]" />
           <p>Facebook, Democracy News Live Page. It is posted there too, <b>public</b>, with this title and description.</p>
         </div>}
-        {err ? <p className="text-[13px] text-bad">{err}</p> : !text ? <div className="skeleton h-40 rounded-sm" /> : <>
-          <label className="block"><span className="mb-1 flex justify-between text-[12.5px] text-g8"><span>Title</span><span className="edge">{text.title.length}/100</span></span>
-            <Input value={text.title} maxLength={100} onChange={(e) => setText({ ...text, title: e.target.value })} /></label>
-          <label className="block"><span className="mb-1 block text-[12.5px] text-g8">Description</span>
-            <Textarea value={text.description} rows={8} onChange={(e) => setText({ ...text, description: e.target.value })} /></label>
-        </>}
+        {!text ? <div className="skeleton h-24 rounded-sm" /> : <div className="max-h-64 overflow-y-auto rounded-sm border border-g4 p-3 text-[13px]">
+          <p className="font-medium text-g10">{text.title}</p>
+          <p className="mt-1.5 whitespace-pre-wrap text-g9">{text.description}</p>
+        </div>}
+        <p className="text-[12px] text-g8">To change the text, edit it on the Post card first.</p>
         <div className="flex justify-end gap-2">
           <Button kind="ghost" onClick={onClose}>Not yet</Button>
           <Button kind="primary" disabled={!text?.title.trim()} onClick={go}><YoutubeLogo size={15} weight="fill" />Post to YouTube</Button>

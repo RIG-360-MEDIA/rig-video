@@ -1327,7 +1327,9 @@ def platforms():
 
 def post_text(p):
     """YouTube title + description; the "Read the full story" line maps the video to its DNL story
-    in the CMS (src/lib/youtube/client.ts storyIdOf)."""
+    in the CMS (src/lib/youtube/client.ts storyIdOf). An editor's own text (the Post card) wins."""
+    if (own := p.get("postText")) and own.get("title"):
+        return own["title"], own.get("description") or ""
     title = p["headline"] if len(p["headline"]) <= 100 else p["headline"][:97].rsplit(" ", 1)[0] + "..."
     return title, store.post_description(p)                        # the AI label rides on the upload (containsSyntheticMedia)
 
@@ -1337,6 +1339,26 @@ def post_defaults(pid: str, u=Depends(user)):
     p = mine(pid, u)
     title, description = post_text(p)
     return {"platforms": list(platforms()), "title": title, "description": description}
+
+
+@app.put("/api/projects/{pid}/post")
+def save_post_text(pid: str, body: dict = Body(...), u=Depends(user)):
+    """The Post card's title and description, saved as they are typed (user 2026-12-10). Used by Post, Post all and
+    the posts that go out by themselves; an upload already waiting on YouTube gets them when it is made public."""
+    p = mine(pid, u)
+    title = " ".join(str(body.get("title") or "").split())[:100]
+    description = str(body.get("description") or "").strip()[:5000]
+    if not title:
+        raise HTTPException(400, "Give it a title.")
+    if ((p.get("posts") or {}).get("youtube") or {}).get("state") in ("posted", "posting"):
+        raise HTTPException(409, "This video is already public on YouTube; change its text there.")
+
+    def f(q):
+        q["postText"] = {"title": title, "description": description, "by": u.get("email") or u["id"], "at": store.stamp()}
+        for name, x in (q.get("posts") or {}).items():              # not public yet: it goes out with the new text
+            if x.get("state") not in ("posted", "posting"):
+                x.update(title=title, description=description)
+    return view(store.update(pid, f))
 
 
 @app.post("/api/projects/{pid}/post")

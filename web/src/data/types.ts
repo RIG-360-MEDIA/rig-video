@@ -52,6 +52,8 @@ export interface Project {
   id: Id; headline: string; createdAt: string; updatedAt: string;
   /** The desk sends finished stories without visuals, edit, anchorEdit and the article text; loadStory() fetches them. */
   slim?: boolean;
+  /** The Post card's title and description (an editor's own words); Post and the automatic posts use them. */
+  postText?: { title: string; description: string; by?: string; at?: string };
   source: { kind: "link" | "file" | "text"; url?: string; name?: string; site?: string; text: string };
   targetSeconds: Seconds;
   anchorId: Id;
