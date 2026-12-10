@@ -59,6 +59,7 @@ from orchestrator import common  # noqa: E402
 common.load_env()
 from orchestrator import llm  # noqa: E402
 import writer  # noqa: E402
+import instagram  # noqa: E402
 
 FPS, SHOT, CTX, LEAD, KEEP_TAIL, MAX_FIT = 24, 328, 39, 0.25, 0.45, 0.09
 PID = ""
@@ -1538,8 +1539,10 @@ def step_post(p, platform, upload_only=False):
     the CMS's Approve from here - into "Video Bulletin", public, out of "Awaiting approval". The video id is saved right
     after the upload, so a retry never uploads it twice."""
     pid = p["id"]
+    if platform == "instagram":
+        return step_instagram(p)
     if platform != "youtube":
-        raise Say("Only YouTube is connected so far.")
+        raise Say("That account is not connected yet.")
     f = store.public(p).get("final") or {}
     if f.get("state") != "ready" or f.get("stale"):
         raise Say("The final video changed. Wait until it is made again, then post.")
@@ -1579,6 +1582,50 @@ def step_post(p, platform, upload_only=False):
     publish.approve(yt["videoId"], token, os.environ.get("RIGVIDEO_PUBLISH_PRIVACY", "public"))
     store.update(pid, lambda q: q["posts"]["youtube"].update(state="posted", postedAt=store.stamp(), error=None))
     log(f"post: youtube {yt['videoId']} published")
+    if instagram.connected():                                       # public on YouTube = a Reel on Instagram too
+        try:
+            step_instagram(store.read(pid))
+        except Exception as e:                                      # YouTube is posted either way; Instagram shows its error
+            log(f"post: instagram failed: {type(e).__name__}: {str(e)[:300]}")
+
+
+IG_CONTAINER_H = 23                                                 # Instagram drops an unpublished container after 24 h
+
+
+def step_instagram(p):
+    """Instagram, the DNL account: the final video as a Reel, the YouTube title and description as its caption. The
+    container id is saved before publishing, so a retry never posts the Reel twice."""
+    pid = p["id"]
+    ig = (p.get("posts") or {}).get("instagram") or {}
+    if ig.get("state") == "posted":
+        return
+    if not instagram.connected():
+        raise Say("Instagram is not connected on this machine yet. Tell the studio team.")
+    f = store.public(p).get("final") or {}
+    if f.get("state") != "ready" or f.get("stale"):
+        raise Say("The final video changed. Wait until it is made again, then post.")
+    yt = (p.get("posts") or {}).get("youtube") or {}
+    title, description = (ig.get("title"), ig.get("description")) if ig.get("title") else (yt.get("title"), yt.get("description"))
+    if not title:
+        raise Say("Post it to YouTube first; Instagram uses the same title and description.")
+    video = store.pdir(pid) / "media" / ("final_916.mp4" if p["format"] == "vo_only" else "final.mp4")
+    old = ig.get("containerAt") and store.now() - dt.datetime.fromisoformat(ig["containerAt"]) > dt.timedelta(hours=IG_CONTAINER_H)
+    store.update(pid, lambda q: q.setdefault("posts", {}).__setitem__("instagram", {
+        **{k: v for k, v in ig.items() if k in ("containerId", "containerAt", "by") and not old},
+        "state": "posting", "title": title, "description": description, "at": store.stamp(), "error": None}))
+    store.job(pid, "post", progress=0.85, note="Posting to Instagram")
+    try:
+        cid = (store.read(pid)["posts"]["instagram"]).get("containerId")
+        if not cid:
+            cid = instagram.container(video, instagram.caption(title, description), log=log)
+            store.update(pid, lambda q: q["posts"]["instagram"].update(containerId=cid, containerAt=store.stamp()))
+        m = instagram.publish(cid, log=log)
+    except instagram.Refused as e:
+        store.update(pid, lambda q: q["posts"]["instagram"].update(state="failed", error=str(e)[:300]))
+        raise Say(str(e)) from None
+    store.update(pid, lambda q: q["posts"]["instagram"].update(state="posted", mediaId=m["id"], url=m["url"],
+                                                               postedAt=store.stamp(), error=None))
+    log(f"post: instagram {m['id']} published")
 
 
 # ------------------------------------------------------------------ DNL selection (DNL workspace only)

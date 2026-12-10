@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import WaveSurfer from "wavesurfer.js";
-import { Play, Pause, ArrowCounterClockwise, Microphone, VideoCamera, Lock, ArrowRight, CheckCircle, Waveform, Queue, Robot, FilmSlate, Warning, YoutubeLogo, ArrowSquareOut, PaperPlaneTilt } from "@phosphor-icons/react";
+import { Play, Pause, ArrowCounterClockwise, Microphone, VideoCamera, Lock, ArrowRight, CheckCircle, Waveform, Queue, Robot, FilmSlate, Warning, YoutubeLogo, InstagramLogo, ArrowSquareOut, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo, nightWindow } from "@/data/store";
 import type { Project, Section } from "@/data/types";
 import { useProject } from "@/components/story";
@@ -370,6 +370,8 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
   const [open, setOpen] = useState(false);
   const f = p.final;
   const yt = p.posts?.youtube;
+  const ig = p.posts?.instagram;
+  const igOn = useStore((s) => s.accounts.includes("instagram"));
   const vo = p.format === "vo_only";
   const current = f?.state === "ready" && !f.stale;
   const queued = p.stage === "render" && p.render?.state === "queued";
@@ -427,7 +429,22 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
               : <p className="mt-0.5 text-[12px] text-g8">Connected</p>}
           </div>
         </li>
-        {ACCOUNTS.map((a) => <li key={a.id} className="flex items-center justify-between gap-2 p-2.5 text-g8"><span>{a.name}</span><span className="text-[12px]">Not connected yet</span></li>)}
+        {igOn && <li className="flex items-start gap-2.5 p-2.5">
+          <InstagramLogo size={18} weight="fill" className="mt-px shrink-0 text-[#e1306c]" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2"><span className="font-medium">Instagram</span><span className="text-[12px] text-g8">@democracynewslive</span></div>
+            {ig?.state === "posted" ? <p className="mt-0.5 text-[12px] text-ok">Public, as a Reel.{ig.url && <> <a href={ig.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2">Open <ArrowSquareOut size={11} /></a></>}</p>
+              : ig?.state === "posting" ? <p className="mt-0.5 text-[12px] text-g9">Posting the Reel…</p>
+              : ig?.state === "failed" ? <div className="mt-0.5 text-[12px] text-warn">{ig.error || "Posting stopped."}
+                  <Button kind="secondary" size="sm" className="mt-2" icon={<ArrowCounterClockwise size={13} />} disabled={!current}
+                    onClick={() => postVideo(p.id, "instagram", ig.title || yt?.title || p.headline, ig.description || yt?.description || "")}>Post to Instagram again</Button></div>
+              : yt?.state === "posted" && current ? <div className="mt-0.5 text-[12px] text-g8">Not posted.
+                  <Button kind="secondary" size="sm" className="mt-2" icon={<InstagramLogo size={13} />}
+                    onClick={() => postVideo(p.id, "instagram", yt.title, yt.description)}>Post to Instagram</Button></div>
+              : <p className="mt-0.5 text-[12px] text-g8">Posts as a Reel when it goes public on YouTube</p>}
+          </div>
+        </li>}
+        {ACCOUNTS.filter((a) => !(igOn && a.id === "instagram")).map((a) => <li key={a.id} className="flex items-center justify-between gap-2 p-2.5 text-g8"><span>{a.name}</span><span className="text-[12px]">Not connected yet</span></li>)}
       </ul>
 
       <Tip label={canPost ? "Choose where it goes, then confirm" : yt?.state === "posted" ? "Already posted" : "Waiting for the final video"}>
@@ -441,6 +458,7 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
 }
 
 function PostDialog({ p, onClose }: { p: Project; onClose: () => void }) {
+  const igOn = useStore((s) => s.accounts.includes("instagram"));
   const [text, setText] = useState<{ title: string; description: string } | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
@@ -461,6 +479,10 @@ function PostDialog({ p, onClose }: { p: Project; onClose: () => void }) {
           <YoutubeLogo size={18} weight="fill" className="mt-px shrink-0 text-[#ff0033]" />
           <p>YouTube, DNL channel. It becomes <b>public</b> on the channel and in the DNL site's Video Bulletin, as when an editor approves it in the CMS.</p>
         </div>
+        {igOn && <div className="flex items-start gap-2.5 rounded-sm border border-g4 bg-g2 p-3 text-[13px]">
+          <InstagramLogo size={18} weight="fill" className="mt-px shrink-0 text-[#e1306c]" />
+          <p>Instagram, @democracynewslive. It is posted there too, as a <b>public</b> Reel with this title and description, labelled as made with AI.</p>
+        </div>}
         {err ? <p className="text-[13px] text-bad">{err}</p> : !text ? <div className="skeleton h-40 rounded-sm" /> : <>
           <label className="block"><span className="mb-1 flex justify-between text-[12.5px] text-g8"><span>Title</span><span className="edge">{text.title.length}/100</span></span>
             <Input value={text.title} maxLength={100} onChange={(e) => setText({ ...text, title: e.target.value })} /></label>

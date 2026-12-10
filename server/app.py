@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import instagram  # noqa: E402
 import nightgpu  # noqa: E402
 import store  # noqa: E402
 
@@ -563,7 +564,7 @@ def desk(u=Depends(user)):
     return {"user": {k: u[k] for k in ("id", "name", "email", "role", "workspaceId")}, "workspace": ws,
             "picks": picks, "hiddenPicks": shown_removed(u["workspaceId"]), "defaults": pr["defaults"],
             "formats": list(FORMATS), "anchors": anchors(), "projects": [view(p) for p in ps], "jobs": {p["id"]: j for p in ps if (j := job_view(p))},
-            "nightWindow": store.window(), "queue": [view(p)["render"] for p in queue() if p.get("_workspace") == u["workspaceId"]], "library": lib}
+            "nightWindow": store.window(), "accounts": list(platforms()), "queue": [view(p)["render"] for p in queue() if p.get("_workspace") == u["workspaceId"]], "library": lib}
 
 
 @app.put("/api/prefs")
@@ -1278,7 +1279,9 @@ def remake_final(pid: str, u=Depends(user)):
     return view(store.read(pid))
 
 
-PLATFORMS = ("youtube",)                                            # connected accounts; the others come with their keys
+def platforms():
+    """Connected accounts. Instagram: when its keys are on this machine (instagram.py); it posts together with YouTube."""
+    return ("youtube",) + (("instagram",) if instagram.connected() else ())
 
 
 def post_text(p):
@@ -1292,7 +1295,7 @@ def post_text(p):
 def post_defaults(pid: str, u=Depends(user)):
     p = mine(pid, u)
     title, description = post_text(p)
-    return {"platforms": list(PLATFORMS), "title": title, "description": description}
+    return {"platforms": list(platforms()), "title": title, "description": description}
 
 
 @app.post("/api/projects/{pid}/post")
@@ -1300,7 +1303,7 @@ def post_video(pid: str, body: dict = Body(...), u=Depends(user)):
     """Post the final video (the person pressed Post and confirmed): public on the DNL YouTube channel, like the CMS's
     Approve (it was uploaded unlisted into "Awaiting approval" when its render finished)."""
     p = mine(pid, u)
-    if body.get("platform") not in PLATFORMS:
+    if body.get("platform") not in platforms():
         raise HTTPException(400, "That account is not connected yet.")
     title = str(body.get("title") or "").strip()[:100]
     if not title:
@@ -1328,7 +1331,8 @@ def can_post(p, platform):
 def queue_post(pid, platform, title, description, by, upload_only=False, extra=None):
     def f_(q):
         old = (q.get("posts") or {}).get(platform) or {}             # a failed post keeps its upload: never a second one
-        keep = {k: old[k] for k in ("videoId", "url", "fp", "sent", "queued", "uploadedAt", "autoAt") if k in old} | (extra or {})
+        keep = {k: old[k] for k in ("videoId", "url", "fp", "sent", "queued", "uploadedAt", "autoAt", "containerId", "containerAt")
+                if k in old} | (extra or {})
         q.setdefault("posts", {})[platform] = {**keep, "state": "uploading" if upload_only else "posting", "title": title,
                                                "description": description, "by": by, "at": store.stamp(), **({"auto": True} if by == "auto" else {})}
     store.update(pid, f_)
@@ -1407,6 +1411,8 @@ def finished_why(p):
     yt = (p.get("posts") or {}).get("youtube") or {}
     if yt.get("state") in ("posted", "posting"):
         return "This video is public on YouTube. Take it down there first."
+    if ((p.get("posts") or {}).get("instagram") or {}).get("state") in ("posted", "posting"):
+        return "This video is public on Instagram. Take it down there first."
     if yt.get("state") == "uploading" or busy(p, "post"):
         return "It is being uploaded right now. Try again in a few minutes."
     return ""
@@ -1427,8 +1433,9 @@ def remake(pid: str, body: dict = Body(default={}), u=Depends(user)):
         q["stage"] = "review"
         for k in ("render", "final", "_library", "videoId"):
             q.pop(k, None)
-        if yt := (q.get("posts") or {}).pop("youtube", None):
-            q.setdefault("_oldPosts", []).append({**yt, "droppedAt": store.stamp()})
+        for k in ("youtube", "instagram"):                          # a failed Instagram try is for the old video
+            if was := (q.get("posts") or {}).pop(k, None):
+                q.setdefault("_oldPosts", []).append({**was, "platform": k, "droppedAt": store.stamp()})
     store.update(pid, f)
     return render(pid, {"outro": (p.get("extras") or {}).get("outro", True)}, u) if body.get("now") else view(store.read(pid))
 
