@@ -15,6 +15,7 @@ import threading
 import time
 
 from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -29,6 +30,20 @@ REG = APPDIR / "anchor_registry"
 TOOLS_PY = os.environ.get("ANCHOR_TOOLS_PY", str(store.HOME / ".cache" / "anchor-tools" / "bin" / "python"))
 DIST = HERE.parent / "dist"
 app = FastAPI(title="RIG-Video")
+
+
+class ApiGzip:
+    """gzip for the JSON API only (/api/desk is ~3 MB of JSON, polled every 3 s: 5x smaller). Never for /files: video
+    has to stay byte-range seekable."""
+    def __init__(self, inner):
+        self.inner, self.gz = inner, GZipMiddleware(inner, minimum_size=2000)
+
+    async def __call__(self, scope, receive, send):
+        api = scope["type"] == "http" and scope.get("path", "").startswith("/api/")
+        await (self.gz if api else self.inner)(scope, receive, send)
+
+
+app.add_middleware(ApiGzip)
 LOCK = threading.Lock()
 RUNNING = {}                                                       # (project id, job) -> Popen
 COOKIE = "rv_session"
@@ -270,8 +285,8 @@ def stuck(p, job, j, why):
         store.job(p["id"], job, stalls=1)
 
 
-def queue():
-    ps = [p for p in store.all_projects() if (p.get("render") or {}).get("state") in ("queued", "rendering", "assembling")]
+def queue(every=None):
+    ps = [p for p in (every if every is not None else store.all_projects()) if (p.get("render") or {}).get("state") in ("queued", "rendering", "assembling")]
     return sorted(ps, key=lambda p: (p["render"]["state"] == "queued", p.get("_queuedAt", "")))
 
 
@@ -530,11 +545,13 @@ def job_view(p):
     return None
 
 
-def view(p):
-    """A project as the site sees it, with its place in the render queue."""
+def view(p, order=None):
+    """A project as the site sees it, with its place in the render queue. `order`: the queue's ids, when the caller has
+    them (the desk views every story: reading the queue again for each read every story file again each time)."""
     out = store.public(p)
     if out.get("render") and out["render"]["state"] in ("queued", "rendering", "assembling"):
-        out["render"] = {**out["render"], "queuePosition": next((i for i, q in enumerate(queue()) if q["id"] == p["id"]), 0)}
+        order = order if order is not None else [q["id"] for q in queue()]
+        out["render"] = {**out["render"], "queuePosition": order.index(p["id"]) if p["id"] in order else 0}
         if out["render"]["state"] == "queued" and store.render_hold():
             out["render"]["waitNote"] = "Renders are on hold tonight; they start when the hold is lifted"
         elif out["render"]["state"] == "queued" and not store.in_render_window():
@@ -553,9 +570,13 @@ def health():
 @app.get("/api/desk")
 def desk(u=Depends(user)):
     ws = store.WORKSPACES[u["workspaceId"]]
-    ps = [p for p in store.all_projects(u["workspaceId"]) if not p.get("_archived")]
+    every = store.all_projects()                                    # read once: the desk is polled every 3 s
+    mine_ = [p for p in every if p.get("_workspace") == u["workspaceId"]]
+    ps = [p for p in mine_ if not p.get("_archived")]
+    q = queue(every)
+    order = [x["id"] for x in q]
     picks = selection()[0] if ws["picksFeed"] else []
-    used = {p.get("_pick") for p in store.all_projects(u["workspaceId"])}      # a pick made into a story leaves the list for everyone
+    used = {p.get("_pick") for p in mine_}      # a pick made into a story leaves the list for everyone
     pr = store.prefs(u["id"])
     removed = store.removed_picks(u["workspaceId"])                # removed by an editor: for everyone, and for the run
     n = sum(not x.get("reserve") for x in picks)                    # as many cards as the day's picks: one used or removed
@@ -564,8 +585,8 @@ def desk(u=Depends(user)):
     lib = sorted([p["_library"] for p in ps if p.get("_library")], key=lambda x: x["madeAt"], reverse=True)
     return {"user": {k: u[k] for k in ("id", "name", "email", "role", "workspaceId")}, "workspace": ws,
             "picks": picks, "hiddenPicks": shown_removed(u["workspaceId"]), "defaults": pr["defaults"],
-            "formats": list(FORMATS), "anchors": anchors(), "projects": [view(p) for p in ps], "jobs": {p["id"]: j for p in ps if (j := job_view(p))},
-            "nightWindow": store.window(), "accounts": list(platforms()), "queue": [view(p)["render"] for p in queue() if p.get("_workspace") == u["workspaceId"]], "library": lib}
+            "formats": list(FORMATS), "anchors": anchors(), "projects": [view(p, order) for p in ps], "jobs": {p["id"]: j for p in ps if (j := job_view(p))},
+            "nightWindow": store.window(), "accounts": list(platforms()), "queue": [view(p, order)["render"] for p in q if p.get("_workspace") == u["workspaceId"]], "library": lib}
 
 
 @app.put("/api/prefs")
