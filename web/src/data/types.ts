@@ -50,6 +50,8 @@ export interface Fact { label: string; value: string }
 
 export interface Project {
   id: Id; headline: string; createdAt: string; updatedAt: string;
+  /** The desk sends finished stories without visuals, edit, anchorEdit and the article text; loadStory() fetches them. */
+  slim?: boolean;
   source: { kind: "link" | "file" | "text"; url?: string; name?: string; site?: string; text: string };
   targetSeconds: Seconds;
   anchorId: Id;

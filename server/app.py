@@ -559,6 +559,18 @@ def view(p, order=None):
     return out
 
 
+HEAVY = ("visuals", "edit", "anchorEdit")                           # the footage, the clip check's cuts, the anchor edit
+
+
+def slim(v):
+    """A finished story on the desk (polled every 3 s): without its footage and edit (most of the desk's bytes: 29
+    stories were 3 MB on 2026-12-10) and the article text. The site loads the whole story when it is opened
+    (GET /api/projects/{pid})."""
+    out = {k: x for k, x in v.items() if k not in HEAVY}
+    out["source"] = {k: x for k, x in (v.get("source") or {}).items() if k != "text"}
+    return {**out, "slim": True}
+
+
 @app.get("/api/health")
 def health():
     """For deploys and the boot check: the API answers, which release it runs, and whether the job loop is alive."""
@@ -585,7 +597,7 @@ def desk(u=Depends(user)):
     lib = sorted([p["_library"] for p in ps if p.get("_library")], key=lambda x: x["madeAt"], reverse=True)
     return {"user": {k: u[k] for k in ("id", "name", "email", "role", "workspaceId")}, "workspace": ws,
             "picks": picks, "hiddenPicks": shown_removed(u["workspaceId"]), "defaults": pr["defaults"],
-            "formats": list(FORMATS), "anchors": anchors(), "projects": [view(p, order) for p in ps], "jobs": {p["id"]: j for p in ps if (j := job_view(p))},
+            "formats": list(FORMATS), "anchors": anchors(), "projects": [slim(view(p, order)) if p.get("stage") == "done" else view(p, order) for p in ps], "jobs": {p["id"]: j for p in ps if (j := job_view(p))},
             "nightWindow": store.window(), "accounts": list(platforms()), "queue": [view(p, order)["render"] for p in q if p.get("_workspace") == u["workspaceId"]], "library": lib}
 
 
@@ -856,6 +868,12 @@ def create_from_file(file: UploadFile = File(...), seconds: int = Form(60), form
 
 def busy(p, job):
     return ((p.get("_jobs") or {}).get(job) or {}).get("state") == "running"
+
+
+@app.get("/api/projects/{pid}")
+def project(pid: str, u=Depends(user)):
+    """One whole story (the desk sends finished ones slim)."""
+    return view(mine(pid, u))
 
 
 @app.put("/api/projects/{pid}")
