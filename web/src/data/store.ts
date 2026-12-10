@@ -218,7 +218,7 @@ export async function boot() {
   if (state.ready) return;
   try {
     apply(await api<Desk>("/api/desk"));
-    void poll();
+    pollTimer = window.setTimeout(() => void poll(), 3000);   // just loaded: the next poll in 3 s, not a second copy now
   } catch {
     set((d) => { d.ready = true; d.signedIn = false; });
   }
@@ -239,7 +239,7 @@ export async function signIn(email: string, password: string): Promise<string | 
   try {
     await post("/api/login", { email, password });
     apply(await api<Desk>("/api/desk"));
-    void poll();
+    pollTimer = window.setTimeout(() => void poll(), 3000);
     return null;
   } catch (e) { return (e as Error).message; }
 }

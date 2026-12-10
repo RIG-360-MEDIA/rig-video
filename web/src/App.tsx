@@ -38,7 +38,7 @@ export default function App() {
   useEffect(() => { void boot(); }, []);
   const top = loc.pathname.split("/").slice(0, loc.pathname.startsWith("/story/") ? 3 : 2).join("/");
 
-  if (!ready) return <div className="grid h-full place-items-center"><div className="skeleton h-1 w-40 rounded-full" /></div>;
+  if (!ready && loc.pathname !== "/") return <div className="grid h-full place-items-center"><div className="skeleton h-1 w-40 rounded-full" /></div>;
   return (
     <MotionConfig reducedMotion="user">
       <TipProvider>

@@ -30,6 +30,15 @@ test("the home page's code comes compressed and is kept; the page itself is chec
   expect(img.headers()["content-encoding"]).toBeUndefined();        // images are already compressed
 });
 
+test("the home page shows before the desk answers, and the desk is fetched once", async ({ page }) => {
+  let desk = 0;
+  await page.route("**/api/desk", async (route) => { desk += 1; await new Promise((r) => setTimeout(r, 3000)); await route.continue(); });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "RIG-Video home" })).toBeVisible({ timeout: 1500 });
+  await page.waitForTimeout(3500);
+  expect(desk).toBe(1);
+});
+
 test("signed out, the desk sends you to sign in", async ({ page }) => {
   await page.goto("/desk");
   await expect(page).toHaveURL(/\/signin$/);

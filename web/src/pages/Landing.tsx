@@ -36,6 +36,7 @@ const TICKER = ["Rivers still rising across the valley", "4,000 people moved to 
 
 export default function Landing() {
   const signedIn = useStore((s) => s.signedIn);
+  const ready = useStore((s) => s.ready);                          // the page shows before the desk answers
   const mine = useStore((s) => s.anchors).filter((a) => a.offered);
   const [shown, setShown] = useState<Anchor[]>([]);
   useEffect(() => {                                                 // signed out: the desk has no anchors, ask the public list
@@ -48,7 +49,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-[100dvh] overflow-x-clip" style={{ background: C.ink, color: C.text }}>
-      <Nav go={go} signedIn={signedIn} />
+      <Nav go={go} signedIn={signedIn} ready={ready} />
       <Fan go={go} />
       <Sheet z={20} id="start" lift><StartAnything /></Sheet>
       <Sheet z={21} id="anchors"><Anchors anchors={anchors} /></Sheet>
@@ -90,12 +91,13 @@ function useSmoothSections() {
   }, [reduce]);
 }
 
-function Nav({ go, signedIn }: { go: string; signedIn: boolean }) {
+function Nav({ go, signedIn, ready }: { go: string; signedIn: boolean; ready: boolean }) {
   return (
     <motion.header className="absolute inset-x-0 top-0 z-30" initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.1, ease: EASE }}>
       <div className="mx-auto flex h-[92px] max-w-[1240px] items-center gap-8 px-5">
         <Link to="/" aria-label="RIG-Video home"><Wordmark /></Link>
-        <Link to={signedIn ? go : "/signin"} className="ml-auto inline-flex h-12 items-center rounded-[12px] border px-6 text-[17px] font-medium transition-colors hover:bg-white/5"
+        <Link to={signedIn ? go : "/signin"} aria-hidden={!ready} tabIndex={ready ? undefined : -1}
+          className={`ml-auto inline-flex h-12 items-center rounded-[12px] border px-6 text-[17px] font-medium transition-[background-color,opacity] duration-300 hover:bg-white/5 ${ready ? "opacity-100" : "pointer-events-none opacity-0"}`}
           style={{ borderColor: "rgba(236,238,241,.35)" }}>{signedIn ? "Open the desk" : "Sign in"}</Link>
       </div>
     </motion.header>
