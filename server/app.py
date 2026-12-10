@@ -33,14 +33,15 @@ app = FastAPI(title="RIG-Video")
 
 
 class ApiGzip:
-    """gzip for the JSON API only (/api/desk is ~3 MB of JSON, polled every 3 s: 5x smaller). Never for /files: video
-    has to stay byte-range seekable."""
+    """gzip for the JSON API (/api/desk is polled every 3 s) and the site's code (the main script is ~600 KB: ~3x
+    smaller). Never for /files or images and fonts: video has to stay byte-range seekable, the rest is compressed."""
     def __init__(self, inner):
         self.inner, self.gz = inner, GZipMiddleware(inner, minimum_size=2000)
 
     async def __call__(self, scope, receive, send):
-        api = scope["type"] == "http" and scope.get("path", "").startswith("/api/")
-        await (self.gz if api else self.inner)(scope, receive, send)
+        path = scope.get("path", "") if scope["type"] == "http" else ""
+        text = path.startswith("/api/") or path == "/" or path.endswith((".js", ".css", ".html", ".svg", ".json"))
+        await (self.gz if text and not path.startswith("/files/") else self.inner)(scope, receive, send)
 
 
 app.add_middleware(ApiGzip)
@@ -1571,5 +1572,10 @@ def anchor_media(request: Request, aid: str, name: str):
 if DIST.exists():                                                   # the built site, with client-side routes
     @app.get("/{path:path}")
     def site(path: str):
+        """The site's files. Its code (/assets/, named by content) is kept by the browser for a year; index.html is
+        checked every time, so a release shows at once; other files (images) are kept a day."""
         f = (DIST / path).resolve()
-        return FileResponse(f if path and DIST in f.parents and f.is_file() else DIST / "index.html")
+        if not (path and DIST in f.parents and f.is_file()):
+            return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
+        keep = "public, max-age=31536000, immutable" if path.startswith("assets/") else "public, max-age=86400"
+        return FileResponse(f, headers={"Cache-Control": keep})

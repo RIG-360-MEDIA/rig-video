@@ -19,6 +19,17 @@ async function storyId(page: Page, headline: string): Promise<string> {
   return p.id;
 }
 
+test("the home page's code comes compressed and is kept; the page itself is checked every visit", async ({ page }) => {
+  const home = await page.goto("/");
+  expect(home!.headers()["cache-control"]).toBe("no-cache");      // a release shows at once
+  const src = await page.locator("script[type=module]").first().getAttribute("src");
+  const js = await page.request.get(src!, { headers: { "Accept-Encoding": "gzip" } });
+  expect(js.headers()["content-encoding"]).toBe("gzip");            // ~600 KB -> ~200 KB
+  expect(js.headers()["cache-control"]).toContain("immutable");     // named by content: kept for a year
+  const img = await page.request.get("/landing/anchor.jpg", { headers: { "Accept-Encoding": "gzip" } });
+  expect(img.headers()["content-encoding"]).toBeUndefined();        // images are already compressed
+});
+
 test("signed out, the desk sends you to sign in", async ({ page }) => {
   await page.goto("/desk");
   await expect(page).toHaveURL(/\/signin$/);
