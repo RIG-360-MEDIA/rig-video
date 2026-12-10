@@ -1,6 +1,6 @@
 // App state, kept in step with the RIG-Video API (web/server/app.py). Edits apply here at once and are saved to the
 // server a moment later; the machine's work (writing, voices, footage, renders) arrives by polling /api/desk.
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { produce } from "immer";
 import type {
   Anchor, Format, Id, LibraryItem, LowerThird, PlacedItem, Project, RenderJob, Section,
@@ -166,6 +166,27 @@ async function flush(id: Id) {
   await saveNow(id);
 }
 
+/** A slim story from the desk poll keeps the whole copy loaded earlier (a finished story's footage and edit no longer
+ *  change); without one it gets empty visuals so lists never trip over it. */
+function keepWhole(p: Project, prev?: Project): Project {
+  if (!p.slim) return p;
+  if (prev && !prev.slim) return { ...p, slim: false, visuals: prev.visuals, edit: prev.edit, source: prev.source };
+  return { ...p, visuals: p.visuals ?? {} };
+}
+
+const loading = new Set<Id>();
+/** The whole story, for a finished one the desk sent slim (opening it, or playing its rough cut). */
+export function loadStory(id: Id) {
+  if (loading.has(id) || !state.projects[id]?.slim) return;
+  loading.add(id);
+  void api<Project>(`/api/projects/${id}`).then(took).catch(() => { /* the next open tries again */ }).finally(() => loading.delete(id));
+}
+export function useWhole(id?: Id | null) {
+  const slim = useStore((s) => (id ? !!s.projects[id]?.slim : false));
+  useEffect(() => { if (id && slim) loadStory(id); }, [id, slim]);
+  return !slim;
+}
+
 const failedSeen = new Set<string>();
 function apply(desk: Desk) {
   set((d) => {
@@ -173,7 +194,7 @@ function apply(desk: Desk) {
     d.picks = desk.picks; d.hiddenPicks = desk.hiddenPicks; d.defaults = desk.defaults;
     d.anchors = desk.anchors; d.queue = desk.queue; d.library = desk.library; d.jobs = desk.jobs;
     d.formats = desk.formats ?? ["anchor_vo", "anchor_only"]; if (desk.nightWindow) d.nightWindow = desk.nightWindow; d.accounts = desk.accounts ?? ["youtube"];
-    d.projects = Object.fromEntries(desk.projects.map((p) => [p.id, dirty.has(p.id) && d.projects[p.id] ? overlay(p, d.projects[p.id]) : p]));
+    d.projects = Object.fromEntries(desk.projects.map((p) => [p.id, dirty.has(p.id) && d.projects[p.id] ? overlay(p, d.projects[p.id]) : keepWhole(p, d.projects[p.id])]));
     d.order = desk.projects.map((p) => p.id);
   });
   for (const [id, j] of Object.entries(desk.jobs)) {

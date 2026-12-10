@@ -29,3 +29,16 @@ def test_desk_is_gzipped_files_are_not(ed):
     f.write_bytes(b"\0" * 50000)
     v = ed.get(f"/files/{p['id']}/media/final.mp4", headers={"Accept-Encoding": "gzip"})
     assert v.status_code in (200, 206) and v.headers.get("content-encoding") is None
+
+
+def test_finished_stories_come_slim_and_whole_when_opened(ed, outsider):
+    done, review = at_stage("done"), at_stage("review")
+    store.update(done["id"], lambda q: q["source"].update(text="The whole article. " * 200))
+    d = {p["id"]: p for p in ed.get("/api/desk").json()["projects"]}
+    s, r = d[done["id"]], d[review["id"]]
+    assert s["slim"] and "visuals" not in s and "edit" not in s and "text" not in s["source"]
+    assert s["final"]["state"] == "ready" and s["versions"] and s["headline"]       # what the desk's lists use
+    assert not r.get("slim") and "visuals" in r                     # stories in progress come whole
+    w = ed.get(f"/api/projects/{done['id']}").json()
+    assert not w.get("slim") and "visuals" in w and w["source"]["text"].startswith("The whole article")
+    assert outsider.get(f"/api/projects/{done['id']}").status_code in (403, 404)

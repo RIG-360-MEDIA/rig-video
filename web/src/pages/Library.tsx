@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { MagnifyingGlass, Play, DownloadSimple, CopySimple, FilmStrip, X } from "@phosphor-icons/react";
-import { useStore, duplicateFromLibrary, anchorOf, toast } from "@/data/store";
+import { useStore, useWhole, duplicateFromLibrary, anchorOf, toast } from "@/data/store";
 import type { LibraryItem } from "@/data/types";
 import { PhonePlayer, RoughCutPlayer, VideoPlayer } from "@/components/player";
 import { Button, Dialog, Empty, Segmented, Tag, Tip, cx, istDate, mmss } from "@/components/ui";
@@ -101,7 +101,8 @@ function Card({ x, i, onOpen }: { x: LibraryItem; i: number; onOpen: () => void 
 function Player({ it, onClose }: { it?: LibraryItem; onClose: () => void }) {
   const projects = useStore((s) => s.projects);
   const nav = useNavigate();
-  const p = it?.projectId ? projects[it.projectId] : undefined;
+  const whole = useWhole(it?.projectId);
+  const p = it?.projectId && whole ? projects[it.projectId] : undefined;
   async function again() {
     if (!it) return;
     const id = await duplicateFromLibrary(it.id);

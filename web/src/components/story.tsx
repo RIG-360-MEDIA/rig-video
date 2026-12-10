@@ -2,7 +2,7 @@ import { useEffect, useState, Suspense } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { CaretRight, Check, Lock, Waveform, MagnifyingGlass, PencilSimpleLine, FilmStrip, Microphone, VideoCamera } from "@phosphor-icons/react";
-import { useStore, voiceProgress, retryJob, switchFormat } from "@/data/store";
+import { useStore, useWhole, voiceProgress, retryJob, switchFormat } from "@/data/store";
 import type { Project, Stage } from "@/data/types";
 import { Brand } from "./shell";
 import { Button, Dialog, Tag, Tip, cx, istTime, Ring } from "./ui";
@@ -26,7 +26,9 @@ export function StoryFrame() {
   const nav = useNavigate();
   const step = loc.pathname.split("/")[3];
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  const whole = useWhole(p?.id);                                   // a finished story arrives slim from the desk
   if (!p) return <Navigate to="/desk" replace />;
+  if (!whole) return <div className="grid min-h-dvh place-items-center text-[13px] text-g8" aria-live="polite">Opening the story…</div>;
   if (!step) return <Navigate to={p.stage === "visuals" ? "visuals" : p.stage === "script" ? "script" : p.stage === "done" ? "render" : "review"} replace />;
   const current = STEPS.findIndex((s) => s.path === step);
   return (

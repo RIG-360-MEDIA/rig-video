@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { FileText, LinkSimple, UploadSimple, X, ArrowRight, Eye, Play, FilmStrip, Warning, Waveform, ImagesSquare, PencilSimpleLine, Clock, CaretUp, Trash, YoutubeLogo, PaperPlaneTilt, Plus } from "@phosphor-icons/react";
 import {
-  useStore, nightWindow, nightStart, createProject, parseLength, hidePick, showHiddenPicks, addOwnPick, removeOwnPick, toast, sections, fillOf, voiceProgress, anchorOf, cancelRender, moveUp, totalSeconds, mediaOf, archiveProject, awaitingPost, postAll,
+  useStore, useWhole, nightWindow, nightStart, createProject, parseLength, hidePick, showHiddenPicks, addOwnPick, removeOwnPick, toast, sections, fillOf, voiceProgress, anchorOf, cancelRender, moveUp, totalSeconds, mediaOf, archiveProject, awaitingPost, postAll,
 } from "@/data/store";
 import type { Format, Pick, Project } from "@/data/types";
 import { Button, Dialog, Ring, Segmented, Tag, Tip, cx, istTime, mmss, istDate, IconButton, useFormatOptions } from "@/components/ui";
@@ -450,6 +450,7 @@ function JustFinished() {
   const [open, setOpen] = useState<string | null>(null);
   const items = lib.slice(0, 3);
   const it = lib.find((x) => x.id === open);
+  useWhole(it?.projectId);
   return (
     <section aria-labelledby="fin-h">
       <div className="mb-3 flex items-baseline justify-between">
@@ -476,7 +477,7 @@ function JustFinished() {
       </ul>
       <Dialog open={!!it} onOpenChange={(v) => !v && setOpen(null)} title={it?.headline ?? ""} wide>
         {it && (it.video ? <VideoPlayer src={it.video} poster={it.poster} autoPlay />
-          : it.projectId && projects[it.projectId] ? (projects[it.projectId].format === "vo_only"
+          : it.projectId && projects[it.projectId] && !projects[it.projectId].slim ? (projects[it.projectId].format === "vo_only"
             ? <div className="flex justify-center bg-g0 py-5"><PhonePlayer p={projects[it.projectId]} autoPlay width={280} /></div>
             : <div className="mx-auto w-full max-w-[calc(66dvh*16/9)]"><RoughCutPlayer p={projects[it.projectId]} autoPlay /></div>) : null)}
         {it?.projectId && projects[it.projectId]?.stage === "done" && (
