@@ -372,6 +372,7 @@ function ReadyToPost() {
   const projects = useStore((s) => s.projects);
   const order = useStore((s) => s.order);
   const [open, setOpen] = useState(false);
+  const igOn = useStore((s) => s.accounts.includes("instagram"));
   const items = order.map((id) => projects[id]).filter((p) => p && awaitingPost(p));
   if (!items.length) return null;
   return (
@@ -392,7 +393,7 @@ function ReadyToPost() {
         <div className="space-y-4 p-5 text-[14px]">
           <div className="flex items-start gap-2.5 rounded-sm border border-g4 bg-g2 p-3 text-[13px]">
             <YoutubeLogo size={18} weight="fill" className="mt-px shrink-0 text-[#ff0033]" />
-            <p>Each becomes <b>public</b> on the DNL YouTube channel with its title and description, as when an editor approves it in the CMS.</p>
+            <p>Each becomes <b>public</b> on the DNL YouTube channel with its title and description, as when an editor approves it in the CMS.{igOn ? " Each is posted to Instagram too, as a public Reel." : ""}</p>
           </div>
           <ol className="list-decimal space-y-1 pl-5 text-[13px]">{items.map((p) => <li key={p.id}>{p.headline}</li>)}</ol>
           <div className="flex justify-end gap-2">

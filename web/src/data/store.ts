@@ -28,6 +28,7 @@ export interface State {
   jobs: Record<Id, Job>;
   toasts: Toast[];
   nightWindow: string;      // "01:00-07:00" (IST), from the API's RIGVIDEO_RENDER_WINDOW
+  accounts: Platform[];     // connected accounts (the API has their keys)
 }
 
 let state: State = {
@@ -35,7 +36,7 @@ let state: State = {
   anchors: [], projects: {}, order: [], queue: [], library: [],
   defaults: { format: "anchor_vo", length: 60, captions: "file", aiLabel: true, outro: true },
   formats: ["anchor_vo", "anchor_only"],
-  jobs: {}, toasts: [], nightWindow: "01:00-07:00",
+  jobs: {}, toasts: [], nightWindow: "01:00-07:00", accounts: ["youtube"],
 };
 /** The night window for on-screen text: "01:00–07:00", and its start "01:00". */
 export const nightWindow = () => state.nightWindow.replace("-", "–");
@@ -86,6 +87,7 @@ interface Desk {
   anchors: Anchor[]; projects: Project[]; jobs: Record<Id, Job>; queue: RenderJob[]; library: LibraryItem[];
   formats?: Format[];       // absent: an API from before VO only
   nightWindow?: string;     // absent: an API from before 2026-12-09
+  accounts?: Platform[];    // absent: an API from before 2026-12-10 (YouTube only)
 }
 
 // Edits not yet saved: the project keeps its local words and choices over what a poll brings back.
@@ -170,7 +172,7 @@ function apply(desk: Desk) {
     d.ready = true; d.signedIn = true; d.user = desk.user; d.workspace = desk.workspace;
     d.picks = desk.picks; d.hiddenPicks = desk.hiddenPicks; d.defaults = desk.defaults;
     d.anchors = desk.anchors; d.queue = desk.queue; d.library = desk.library; d.jobs = desk.jobs;
-    d.formats = desk.formats ?? ["anchor_vo", "anchor_only"]; if (desk.nightWindow) d.nightWindow = desk.nightWindow;
+    d.formats = desk.formats ?? ["anchor_vo", "anchor_only"]; if (desk.nightWindow) d.nightWindow = desk.nightWindow; d.accounts = desk.accounts ?? ["youtube"];
     d.projects = Object.fromEntries(desk.projects.map((p) => [p.id, dirty.has(p.id) && d.projects[p.id] ? overlay(p, d.projects[p.id]) : p]));
     d.order = desk.projects.map((p) => p.id);
   });
