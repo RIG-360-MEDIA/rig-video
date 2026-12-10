@@ -518,7 +518,7 @@ function PostText({ p, t }: { p: Project; t: ReturnType<typeof usePostText> }) {
         <label className="block"><span className="mb-1 flex justify-between text-[12px] text-g8"><span>Title</span><span className="edge">{v.title.length}/100</span></span>
           <Input value={v.title} maxLength={100} onChange={(e) => t.change({ ...v, title: e.target.value })} /></label>
         <label className="block"><span className="mb-1 block text-[12px] text-g8">Description</span>
-          <Textarea value={v.description} rows={7} onChange={(e) => t.change({ ...v, description: e.target.value })} /></label>
+          <Textarea value={v.description} rows={7} className="min-h-40 [field-sizing:content]" onChange={(e) => t.change({ ...v, description: e.target.value })} /></label>
       </div>}
     </section>
   );
