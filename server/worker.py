@@ -59,6 +59,7 @@ from orchestrator import common  # noqa: E402
 common.load_env()
 from orchestrator import llm  # noqa: E402
 import writer  # noqa: E402
+import facebook  # noqa: E402
 import instagram  # noqa: E402
 
 FPS, SHOT, CTX, LEAD, KEEP_TAIL, MAX_FIT = 24, 328, 39, 0.25, 0.45, 0.09
@@ -1539,8 +1540,8 @@ def step_post(p, platform, upload_only=False):
     the CMS's Approve from here - into "Video Bulletin", public, out of "Awaiting approval". The video id is saved right
     after the upload, so a retry never uploads it twice."""
     pid = p["id"]
-    if platform == "instagram":
-        return step_instagram(p)
+    if platform in SOCIAL:
+        return SOCIAL[platform][1](p)
     if platform != "youtube":
         raise Say("That account is not connected yet.")
     f = store.public(p).get("final") or {}
@@ -1582,11 +1583,59 @@ def step_post(p, platform, upload_only=False):
     publish.approve(yt["videoId"], token, os.environ.get("RIGVIDEO_PUBLISH_PRIVACY", "public"))
     store.update(pid, lambda q: q["posts"]["youtube"].update(state="posted", postedAt=store.stamp(), error=None))
     log(f"post: youtube {yt['videoId']} published")
-    if instagram.connected():                                       # public on YouTube = a Reel on Instagram too
-        try:
-            step_instagram(store.read(pid))
-        except Exception as e:                                      # YouTube is posted either way; Instagram shows its error
-            log(f"post: instagram failed: {type(e).__name__}: {str(e)[:300]}")
+    for name, (on, step) in SOCIAL.items():                         # public on YouTube = on Instagram and Facebook too
+        if on():
+            try:
+                step(store.read(pid))
+            except Exception as e:                                  # YouTube is posted either way; each shows its error
+                log(f"post: {name} failed: {type(e).__name__}: {str(e)[:300]}")
+
+
+def social_text(p, name):
+    """The title and description for Instagram / Facebook: what was set for it, else the YouTube post's."""
+    mine, yt = (p.get("posts") or {}).get(name) or {}, (p.get("posts") or {}).get("youtube") or {}
+    title, description = (mine.get("title"), mine.get("description")) if mine.get("title") else (yt.get("title"), yt.get("description"))
+    if not title:
+        raise Say(f"Post it to YouTube first; {name.title()} uses the same title and description.")
+    return title, description
+
+
+def step_facebook(p):
+    """Facebook, the DNL Page: a 9:16 video of up to 90 s as a Reel, anything else (the anchor videos) as a Page video,
+    with the YouTube title and description. The video id is saved once the file is sent, so a retry never posts twice."""
+    pid = p["id"]
+    fb = (p.get("posts") or {}).get("facebook") or {}
+    if fb.get("state") == "posted":
+        return
+    if not facebook.connected():
+        raise Say("Facebook is not connected on this machine yet. Tell the studio team.")
+    f = store.public(p).get("final") or {}
+    if f.get("state") != "ready" or f.get("stale"):
+        raise Say("The final video changed. Wait until it is made again, then post.")
+    title, description = social_text(p, "facebook")
+    vo = p["format"] == "vo_only"
+    video = store.pdir(pid) / "media" / ("final_916.mp4" if vo else "final.mp4")
+    reel = vo and facebook.REEL_S[0] <= (f.get("seconds") or 0) <= facebook.REEL_S[1]   # our 9:16 is always 1080x1920
+    store.update(pid, lambda q: q.setdefault("posts", {}).__setitem__("facebook", {
+        **{k: v for k, v in fb.items() if k in ("videoId", "kind", "sent", "by")},
+        "state": "posting", "title": title, "description": description, "at": store.stamp(), "error": None}))
+    store.job(pid, "post", progress=0.9, note="Posting to Facebook")
+    text = f"{title}\n\n{description}".strip()
+    try:
+        fb = store.read(pid)["posts"]["facebook"]
+        vid = fb.get("videoId")
+        if not vid:
+            vid = facebook.reel_upload(video, log=log) if reel else facebook.page_video(video, title, description, log=log)
+            store.update(pid, lambda q: q["posts"]["facebook"].update(videoId=vid, kind="reel" if reel else "video", sent=not reel))
+        if fb.get("kind", "reel" if reel else "video") == "reel" and not store.read(pid)["posts"]["facebook"].get("sent"):
+            facebook.reel_publish(vid, text)
+            store.update(pid, lambda q: q["posts"]["facebook"].update(sent=True))
+        url = facebook.wait(vid, log=log)
+    except instagram.Refused as e:
+        store.update(pid, lambda q: q["posts"]["facebook"].update(state="failed", error=str(e)[:300]))
+        raise Say(str(e)) from None
+    store.update(pid, lambda q: q["posts"]["facebook"].update(state="posted", url=url, postedAt=store.stamp(), error=None))
+    log(f"post: facebook {vid} published")
 
 
 IG_CONTAINER_H = 23                                                 # Instagram drops an unpublished container after 24 h
@@ -1604,10 +1653,7 @@ def step_instagram(p):
     f = store.public(p).get("final") or {}
     if f.get("state") != "ready" or f.get("stale"):
         raise Say("The final video changed. Wait until it is made again, then post.")
-    yt = (p.get("posts") or {}).get("youtube") or {}
-    title, description = (ig.get("title"), ig.get("description")) if ig.get("title") else (yt.get("title"), yt.get("description"))
-    if not title:
-        raise Say("Post it to YouTube first; Instagram uses the same title and description.")
+    title, description = social_text(p, "instagram")
     video = store.pdir(pid) / "media" / ("final_916.mp4" if p["format"] == "vo_only" else "final.mp4")
     old = ig.get("containerAt") and store.now() - dt.datetime.fromisoformat(ig["containerAt"]) > dt.timedelta(hours=IG_CONTAINER_H)
     store.update(pid, lambda q: q.setdefault("posts", {}).__setitem__("instagram", {
@@ -1627,6 +1673,10 @@ def step_instagram(p):
                                                                postedAt=store.stamp(), error=None))
     log(f"post: instagram {m['id']} published")
 
+
+
+SOCIAL = {"instagram": (instagram.connected, step_instagram),     # posted right after YouTube goes public, in this order
+          "facebook": (facebook.connected, step_facebook)}
 
 # ------------------------------------------------------------------ DNL selection (DNL workspace only)
 
