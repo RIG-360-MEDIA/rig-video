@@ -1554,7 +1554,7 @@ def step_post(p, platform, upload_only=False):
     if missing:
         raise Say("YouTube is not connected on this machine yet. Tell the studio team.")
     yt = p["posts"]["youtube"]
-    if yt.get("auto") and not yt.get("videoId") and not p.get("ytSummary") and store.in_window():
+    if yt.get("auto") and not yt.get("videoId") and not p.get("ytSummary") and not p.get("postText") and store.in_window():
         describe(p)                                                 # the script model writes what the story is about
         p = store.update(pid, lambda q: q["posts"]["youtube"].update(description=store.post_description(q)))
         yt = p["posts"]["youtube"]

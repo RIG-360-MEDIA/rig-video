@@ -557,6 +557,11 @@ export function remakeFinal(id: Id) {
   void act(post<Project>(`/api/projects/${id}/final`)).then(took);
 }
 export const postDefaults = (id: Id) => api<{ platforms: Platform[]; title: string; description: string }>(`/api/projects/${id}/post`);
+/** The Post card's title and description, saved as they are typed. Resolves to an error message, or "" when saved. */
+export async function savePostText(id: Id, title: string, description: string): Promise<string> {
+  try { took(await api<Project>(`/api/projects/${id}/post`, { method: "PUT", json: { title, description } })); return ""; }
+  catch (e) { return String((e as Error)?.message ?? e); }
+}
 export function postVideo(id: Id, platform: Platform, title: string, description: string) {
   set((d) => { const p = d.projects[id]; if (p) p.posts = { ...(p.posts ?? {}), [platform]: { state: "posting", title, description } }; });
   void act(post<Project>(`/api/projects/${id}/post`, { platform, title, description })).then(took).then(() => poll());
