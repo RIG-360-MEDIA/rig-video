@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import facebook  # noqa: E402
 import instagram  # noqa: E402
 import nightgpu  # noqa: E402
 import store  # noqa: E402
@@ -1280,8 +1281,9 @@ def remake_final(pid: str, u=Depends(user)):
 
 
 def platforms():
-    """Connected accounts. Instagram: when its keys are on this machine (instagram.py); it posts together with YouTube."""
-    return ("youtube",) + (("instagram",) if instagram.connected() else ())
+    """Connected accounts. Instagram / Facebook: when their keys are on this machine (instagram.py, facebook.py); they
+    post together with YouTube."""
+    return ("youtube",) + (("instagram",) if instagram.connected() else ()) + (("facebook",) if facebook.connected() else ())
 
 
 def post_text(p):
@@ -1331,7 +1333,7 @@ def can_post(p, platform):
 def queue_post(pid, platform, title, description, by, upload_only=False, extra=None):
     def f_(q):
         old = (q.get("posts") or {}).get(platform) or {}             # a failed post keeps its upload: never a second one
-        keep = {k: old[k] for k in ("videoId", "url", "fp", "sent", "queued", "uploadedAt", "autoAt", "containerId", "containerAt")
+        keep = {k: old[k] for k in ("videoId", "url", "fp", "sent", "queued", "uploadedAt", "autoAt", "containerId", "containerAt", "kind")
                 if k in old} | (extra or {})
         q.setdefault("posts", {})[platform] = {**keep, "state": "uploading" if upload_only else "posting", "title": title,
                                                "description": description, "by": by, "at": store.stamp(), **({"auto": True} if by == "auto" else {})}
@@ -1411,8 +1413,9 @@ def finished_why(p):
     yt = (p.get("posts") or {}).get("youtube") or {}
     if yt.get("state") in ("posted", "posting"):
         return "This video is public on YouTube. Take it down there first."
-    if ((p.get("posts") or {}).get("instagram") or {}).get("state") in ("posted", "posting"):
-        return "This video is public on Instagram. Take it down there first."
+    for name in ("instagram", "facebook"):
+        if ((p.get("posts") or {}).get(name) or {}).get("state") in ("posted", "posting"):
+            return f"This video is public on {name.title()}. Take it down there first."
     if yt.get("state") == "uploading" or busy(p, "post"):
         return "It is being uploaded right now. Try again in a few minutes."
     return ""
@@ -1433,7 +1436,7 @@ def remake(pid: str, body: dict = Body(default={}), u=Depends(user)):
         q["stage"] = "review"
         for k in ("render", "final", "_library", "videoId"):
             q.pop(k, None)
-        for k in ("youtube", "instagram"):                          # a failed Instagram try is for the old video
+        for k in ("youtube", "instagram", "facebook"):                          # a failed Instagram try is for the old video
             if was := (q.get("posts") or {}).pop(k, None):
                 q.setdefault("_oldPosts", []).append({**was, "platform": k, "droppedAt": store.stamp()})
     store.update(pid, f)

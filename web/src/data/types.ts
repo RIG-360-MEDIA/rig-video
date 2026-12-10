@@ -79,9 +79,9 @@ export interface FinalVideo {
   state: "building" | "ready" | "failed"; progress?: number; note?: string | null; stale?: boolean;
   video?: string; poster?: string; seconds?: Seconds; cuts?: number; low?: number; whole?: number; builtAt?: string;
 }
-export type Platform = "youtube" | "instagram";
+export type Platform = "youtube" | "instagram" | "facebook";
 /** YouTube: uploading (by itself after the render) -> awaiting (unlisted, "Awaiting approval") -> posting -> posted (public).
- *  Instagram: posting -> posted (a public Reel, together with YouTube) or failed. */
+ *  Instagram / Facebook: posting -> posted (public, together with YouTube) or failed. */
 export interface Post {
   state: "uploading" | "awaiting" | "posting" | "posted" | "failed"; title: string; description: string; videoId?: string; url?: string;
   error?: string; postedAt?: string; at?: string;
