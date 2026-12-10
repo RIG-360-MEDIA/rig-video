@@ -70,8 +70,8 @@ test("the Post card's title and description are editable, saved, and show all th
   await signIn(page);
   const id = await storyId(page, "Finished story to remake");
   await page.goto(`/story/${id}/render`);
-  const title = page.getByLabel("Title");
-  const desc = page.getByLabel("Description");
+  const title = page.getByRole("textbox", { name: /^Title/ });
+  const desc = page.getByRole("textbox", { name: "Description" });
   await title.fill("Edited title for the post");
   const long = Array.from({ length: 12 }, (_, i) => `Line ${i + 1} of the description.`).join("\n") + "\n\nRead the full story: https://democracynewslive.com/x";
   await desc.fill(long);
@@ -79,8 +79,8 @@ test("the Post card's title and description are editable, saved, and show all th
   const fits = await desc.evaluate((t) => t.scrollHeight <= t.clientHeight + 2);
   expect(fits).toBe(true);                                         // the story link is never hidden below the fold
   await page.reload();
-  await expect(page.getByLabel("Title")).toHaveValue("Edited title for the post");
-  await expect(page.getByLabel("Description")).toHaveValue(long);
+  await expect(page.getByRole("textbox", { name: /^Title/ })).toHaveValue("Edited title for the post");
+  await expect(page.getByRole("textbox", { name: "Description" })).toHaveValue(long);
 });
 
 test("a public video cannot be remade or discarded", async ({ page }) => {
