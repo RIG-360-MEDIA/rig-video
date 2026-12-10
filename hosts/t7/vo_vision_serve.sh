@@ -7,5 +7,5 @@
 cd ~/vo_check/src/build/bin
 M=~/vo_check/models
 exec ./llama-server -m $M/Qwen3VL-8B-Instruct-Q8_0.gguf --mmproj $M/mmproj-Qwen3VL-8B-Instruct-F16.gguf \
-  --alias vlm --host 100.72.225.89 --port 11620 -ngl 99 -fa on -np 1 -c 32768 -ctk q8_0 -ctv q8_0 --jinja --image-min-tokens 1024 \
+  --alias vlm --host 100.72.225.89 --port 11620 -ngl 99 -fa on -np 1 -c 49152 -ctk q8_0 -ctv q8_0 --jinja --image-min-tokens 1024 \
   -b 2048 -ub 512 --sleep-idle-seconds 600 --no-webui
