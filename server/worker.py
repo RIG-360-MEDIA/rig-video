@@ -1542,6 +1542,8 @@ def step_post(p, platform, upload_only=False):
     pid = p["id"]
     if platform in SOCIAL:
         return SOCIAL[platform][1](p)
+    if platform == "social":                                        # Post with YouTube unticked (or public already)
+        return post_social(p)
     if platform != "youtube":
         raise Say("That account is not connected yet.")
     f = store.public(p).get("final") or {}
@@ -1583,12 +1585,22 @@ def step_post(p, platform, upload_only=False):
     publish.approve(yt["videoId"], token, os.environ.get("RIGVIDEO_PUBLISH_PRIVACY", "public"))
     store.update(pid, lambda q: q["posts"]["youtube"].update(state="posted", postedAt=store.stamp(), error=None))
     log(f"post: youtube {yt['videoId']} published")
-    for name, (on, step) in SOCIAL.items():                         # public on YouTube = on Instagram and Facebook too
-        if on():
+    post_social(store.read(pid))                                    # then the ticked ones of Instagram and Facebook
+
+
+def post_social(p):
+    """Instagram and Facebook, when ticked for this story (store.post_to) and connected; each on its own (one failing
+    never stops the other, and shows its own error)."""
+    pid = p["id"]
+    for name, (on, step) in SOCIAL.items():
+        q = store.read(pid)
+        if on() and name in store.post_to(q) and ((q.get("posts") or {}).get(name) or {}).get("state") != "posted":
             try:
-                step(store.read(pid))
-            except Exception as e:                                  # YouTube is posted either way; each shows its error
+                step(q)
+            except Exception as e:
                 log(f"post: {name} failed: {type(e).__name__}: {str(e)[:300]}")
+                store.update(pid, lambda x, n=name, m=str(e)[:300]: x.setdefault("posts", {}).setdefault(n, {}).update(
+                    state="failed", error=m) if (x.get("posts") or {}).get(n, {}).get("state") != "failed" else None)
 
 
 def social_text(p, name):

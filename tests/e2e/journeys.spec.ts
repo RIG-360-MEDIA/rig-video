@@ -103,6 +103,24 @@ test("the Post card's title and description are editable, saved, and show all th
   await expect(page.getByRole("textbox", { name: "Description" })).toHaveValue(long);
 });
 
+test("account ticks decide where a video goes; a public one stays ticked", async ({ page }) => {
+  await signIn(page);
+  const id = await storyId(page, "Finished story to discard");
+  await page.goto(`/story/${id}/render`);
+  const yt = page.getByRole("checkbox", { name: "Post this video to YouTube" });
+  await expect(yt).toBeChecked();                                  // untouched: YouTube is ticked
+  await yt.uncheck();
+  await expect(page.getByRole("button", { name: "Tick an account to post" })).toBeDisabled();
+  await page.waitForTimeout(800);
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Post this video to YouTube" })).not.toBeChecked();
+  await page.getByRole("checkbox", { name: "Post this video to YouTube" }).check();
+  await expect(page.getByRole("button", { name: /Post to YouTube/ })).toBeEnabled();
+  const pub = await storyId(page, "Already public story");
+  await page.goto(`/story/${pub}/render`);
+  await expect(page.getByRole("checkbox", { name: "Post this video to YouTube" })).toBeDisabled();
+});
+
 test("a public video cannot be remade or discarded", async ({ page }) => {
   await signIn(page);
   const id = await storyId(page, "Already public story");

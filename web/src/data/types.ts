@@ -54,6 +54,8 @@ export interface Project {
   slim?: boolean;
   /** The Post card's title and description (an editor's own words); Post and the automatic posts use them. */
   postText?: { title: string; description: string; by?: string; at?: string };
+  /** Ticked accounts on the Post card (the API fills the defaults: 9:16 all, anchor videos YouTube only). */
+  postTo?: Record<Account, boolean>;
   source: { kind: "link" | "file" | "text"; url?: string; name?: string; site?: string; text: string };
   targetSeconds: Seconds;
   anchorId: Id;
@@ -84,6 +86,7 @@ export interface FinalVideo {
   video?: string; poster?: string; seconds?: Seconds; cuts?: number; low?: number; whole?: number; builtAt?: string;
 }
 export type Platform = "youtube" | "instagram" | "facebook";
+export type Account = Platform;
 /** YouTube: uploading (by itself after the render) -> awaiting (unlisted, "Awaiting approval") -> posting -> posted (public).
  *  Instagram / Facebook: posting -> posted (public, together with YouTube) or failed. */
 export interface Post {

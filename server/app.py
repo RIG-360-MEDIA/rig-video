@@ -550,6 +550,7 @@ def view(p, order=None):
     """A project as the site sees it, with its place in the render queue. `order`: the queue's ids, when the caller has
     them (the desk views every story: reading the queue again for each read every story file again each time)."""
     out = store.public(p)
+    out["postTo"] = {k: k in store.post_to(p) for k in store.ACCOUNTS}
     if out.get("render") and out["render"]["state"] in ("queued", "rendering", "assembling"):
         order = order if order is not None else [q["id"] for q in queue()]
         out["render"] = {**out["render"], "queuePosition": order.index(p["id"]) if p["id"] in order else 0}
@@ -1362,11 +1363,78 @@ def save_post_text(pid: str, body: dict = Body(...), u=Depends(user)):
     return view(store.update(pid, f))
 
 
+@app.put("/api/projects/{pid}/post-to")
+def save_post_to(pid: str, body: dict = Body(...), u=Depends(user)):
+    """The Post card's ticks: which accounts the video goes to. An account it is already public on stays ticked."""
+    p = mine(pid, u)
+    if not body or any(k not in store.ACCOUNTS or not isinstance(v, bool) for k, v in body.items()):
+        raise HTTPException(400, "Tick or untick youtube, instagram or facebook.")
+    for k, v in body.items():
+        if not v and ((p.get("posts") or {}).get(k) or {}).get("state") in ("posted", "posting"):
+            raise HTTPException(409, f"It is already public on {k.title() if k != 'youtube' else 'YouTube'}.")
+    now = {k: k in store.post_to(p) for k in store.ACCOUNTS}
+    return view(store.update(pid, lambda q: q.update(postTo={**now, **body})))
+
+
+def targets(p):
+    """The ticked accounts that are connected on this machine."""
+    return [k for k in store.post_to(p) if k in platforms()]
+
+
+def todo(p):
+    """The ticked accounts the video is not public on yet."""
+    return [k for k in targets(p) if ((p.get("posts") or {}).get(k) or {}).get("state") != "posted"]
+
+
+def can_post_all(p):
+    """'' when Post can send the video to its ticked accounts, else why not."""
+    f = store.public(p).get("final") or {}
+    if f.get("state") != "ready" or f.get("stale"):
+        return "Wait until the final video is made."
+    if not targets(p):
+        return "Tick at least one account."
+    if not todo(p):
+        return "It is already posted on every ticked account."
+    if busy(p, "post") or any(((p.get("posts") or {}).get(k) or {}).get("state") in ("posting", "uploading") for k in todo(p)):
+        return "It is being uploaded right now."
+    return ""
+
+
+def go_post(p, title, description, by):
+    """Post to the ticked accounts: YouTube first when ticked (Instagram and Facebook follow in the same job, if
+    ticked), else Instagram and Facebook straight away."""
+    left = todo(p)
+    if "youtube" in left:
+        queue_post(p["id"], "youtube", title, description, by)
+    else:
+        queue_social(p["id"], left, title, description, by)
+
+
+def queue_social(pid, names, title, description, by):
+    def f_(q):
+        for k in names:
+            old = (q.get("posts") or {}).get(k) or {}
+            keep = {x: old[x] for x in ("containerId", "containerAt", "videoId", "kind", "sent") if x in old}
+            q.setdefault("posts", {})[k] = {**keep, "state": "posting", "title": title, "description": description, "by": by,
+                                            "at": store.stamp(), **({"auto": True} if by == "auto" else {})}
+    store.update(pid, f_)
+    spawn(pid, "post", "social")
+
+
 @app.post("/api/projects/{pid}/post")
 def post_video(pid: str, body: dict = Body(...), u=Depends(user)):
-    """Post the final video (the person pressed Post and confirmed): public on the DNL YouTube channel, like the CMS's
+    """Post the final video (the person pressed Post and confirmed) to its ticked accounts ({"platform": "all"}), or
+    to one account ({"platform": "instagram"}: its Post again). YouTube: public on the DNL channel, like the CMS's
     Approve (it was uploaded unlisted into "Awaiting approval" when its render finished)."""
     p = mine(pid, u)
+    if body.get("platform") == "all":
+        title = " ".join(str(body.get("title") or "").split())[:100]
+        if not title:
+            raise HTTPException(400, "Give it a title.")
+        if why := can_post_all(p):
+            raise HTTPException(409, why)
+        go_post(p, title, str(body.get("description") or "").strip()[:5000], u.get("email") or u["id"])
+        return view(store.read(pid))
     if body.get("platform") not in platforms():
         raise HTTPException(400, "That account is not connected yet.")
     title = str(body.get("title") or "").strip()[:100]
@@ -1415,6 +1483,12 @@ def auto_post(p):
         return
     age = (store.now() - dt.datetime.fromisoformat(f["builtAt"])).total_seconds() / 60
     yt = (p.get("posts") or {}).get("youtube")
+    t = targets(p)
+    if "youtube" not in t:                                          # YouTube unticked: an anchor-only video goes to its
+        fresh = [k for k in t if not (p.get("posts") or {}).get(k)]   # other ticked accounts by itself, after the same hour
+        if fresh and p["format"] == "anchor_only" and AUTO_PUBLISH_MIN <= age < 24 * 60:
+            queue_social(p["id"], fresh, *post_text(p), "auto")
+        return
     if yt is None and age < 24 * 60:
         title, description = post_text(p)
         at = dt.datetime.fromisoformat(f["builtAt"]) + dt.timedelta(minutes=AUTO_PUBLISH_MIN)
@@ -1435,13 +1509,13 @@ def post_all(body: dict = Body(...), u=Depends(user)):
         except HTTPException:
             out["skipped"][pid] = "Not found."
             continue
-        why = can_post(p, "youtube")
+        why = can_post_all(p)
         if why:
             out["skipped"][pid] = why
             continue
         yt = (p.get("posts") or {}).get("youtube") or {}
         title, description = (yt["title"], yt["description"]) if yt.get("title") else post_text(p)
-        queue_post(pid, "youtube", title, description, u.get("email") or u["id"])
+        go_post(p, title, description, u.get("email") or u["id"])
         out["posted"].append(pid)
     return out
 
