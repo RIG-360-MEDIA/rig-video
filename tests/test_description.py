@@ -126,3 +126,21 @@ def test_a_placeholder_summary_is_not_used(monkeypatch):
     monkeypatch.setattr(worker.writer, "ask", lambda *a, **k: {"summary": "..."})
     worker.describe(store.read(p["id"]))
     assert "ytSummary" not in store.read(p["id"]) and '"..."' not in worker.DESCRIBE
+
+
+def test_the_description_is_written_with_the_script_not_at_upload(monkeypatch):
+    """2026-12-10: uploads asked t3 for the description at night and held it against scripts and voices; it is now
+    written right after the script, while the script model holds t3 anyway (no second turn on t3)."""
+    p = at_stage("script")
+    turns, asked = [], []
+    import contextlib
+
+    @contextlib.contextmanager
+    def gpu(use):
+        turns.append(use)
+        yield
+    monkeypatch.setattr(store, "gpu", gpu)
+    monkeypatch.setattr(worker, "_write", lambda q: None)
+    monkeypatch.setattr(worker.writer, "ask", lambda *a, **k: asked.append(1) or {"summary": "Floods in Kathmandu killed ten people on Monday."})
+    worker.step_write(store.read(p["id"]))
+    assert turns == ["writer"] and asked and store.read(p["id"])["ytSummary"].startswith("Floods in Kathmandu")

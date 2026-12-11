@@ -6,6 +6,7 @@
 Progress and results go into the project's project.json (store.py), so the site sees them on its next poll; stdout is
 the project's log.txt. The pipeline code (script checks, LLM pool, pictures, footage, render and assembly tools) is
 ~/anchor-studio/studio-app, imported read-only."""
+import contextlib
 import datetime as dt
 import json
 import os
@@ -254,6 +255,8 @@ def step_write(p):
         try:
             with store.gpu("writer"):
                 _write(store.read(p["id"]))
+                if not store.read(p["id"]).get("ytSummary"):        # the video's description, while the model is here
+                    describe(store.read(p["id"]), locked=True)      # (not at upload: that held t3 at night, 2026-12-10)
             break
         except writer.Busy:
             if k == tries - 1:
@@ -1389,6 +1392,8 @@ def step_check(p, only=()):
 def recheck_changed(p):
     """VO only, after the voices: a beat whose new voice is more than half a second longer or shorter than its edit is
     checked again (its cuts no longer fit); otherwise the final video is made again if a picked voice changed."""
+    if p["format"] == "anchor_vo":                                  # its check may have finished first (2026-12-10: three
+        return queue_daily(p["id"], True) if p.get("anchorEdit") else None   # stories waited all night): queue it now
     e = p.get("edit") or {}
     if p["format"] != "vo_only" or e.get("state") != "ready":
         return
@@ -1517,11 +1522,12 @@ no emojis, no mention of a video, an anchor, a voice or AI. Put the sentences in
 MIN_SUMMARY = 20                                   # rejects "..." and stubs
 
 
-def describe(p):
-    """The video's description (user 2026-12-09), by the script model on t3. Saved as `ytSummary`; any trouble and
-    store.post_description falls back to the article's opening."""
+def describe(p, locked=False):
+    """The video's description (user 2026-12-09), by the script model on t3, right after the script is written
+    (`locked`: the caller holds t3 already). Saved as `ytSummary`; any trouble and store.post_description falls back to
+    the article's opening."""
     try:
-        with store.gpu("writer"):
+        with contextlib.nullcontext() if locked else store.gpu("writer"):
             out = writer.ask(DESCRIBE, f"HEADLINE: {p['headline']}\n\nARTICLE:\n{(p['source'].get('text') or '')[:8000]}",
                              {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]},
                              max_tokens=400, log=log)
@@ -1555,11 +1561,7 @@ def step_post(p, platform, upload_only=False):
     missing = [k for k in publish.NEEDS + ("YT_BULLETIN_PLAYLIST_ID",) if not os.environ.get(k)]
     if missing:
         raise Say("YouTube is not connected on this machine yet. Tell the studio team.")
-    yt = p["posts"]["youtube"]
-    if yt.get("auto") and not yt.get("videoId") and not p.get("ytSummary") and not p.get("postText") and store.in_window():
-        describe(p)                                                 # the script model writes what the story is about
-        p = store.update(pid, lambda q: q["posts"]["youtube"].update(description=store.post_description(q)))
-        yt = p["posts"]["youtube"]
+    yt = p["posts"]["youtube"]                                      # its description was written with the script
     token = publish._token()
     if not yt.get("videoId"):
         store.job(pid, "post", progress=0.2, note="Uploading to YouTube")
