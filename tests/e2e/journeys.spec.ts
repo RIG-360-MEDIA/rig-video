@@ -105,7 +105,7 @@ test("the Post card's title and description are editable, saved, and show all th
 
 test("account ticks decide where a video goes; a public one stays ticked", async ({ page }) => {
   await signIn(page);
-  const id = await storyId(page, "Finished story to discard");
+  const id = await storyId(page, "Finished story for account ticks");   // its own story: the Discard test runs alongside
   await page.goto(`/story/${id}/render`);
   const yt = page.getByRole("checkbox", { name: "Post this video to YouTube" });
   await expect(yt).toBeChecked();                                  // untouched: YouTube is ticked
