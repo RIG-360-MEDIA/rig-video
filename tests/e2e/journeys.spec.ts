@@ -105,7 +105,7 @@ test("the Post card's title and description are editable, saved, and show all th
 
 test("account ticks decide where a video goes; a public one stays ticked", async ({ page }) => {
   await signIn(page);
-  const id = await storyId(page, "Finished story to discard");
+  const id = await storyId(page, "Finished story for account ticks");   // its own story: the Discard test runs alongside
   await page.goto(`/story/${id}/render`);
   const yt = page.getByRole("checkbox", { name: "Post this video to YouTube" });
   await expect(yt).toBeChecked();                                  // untouched: YouTube is ticked
@@ -149,9 +149,9 @@ test("Discard: the video leaves the desk and the library", async ({ page }) => {
   await page.getByRole("button", { name: "Discard" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Discard" }).click();
   await expect(page).toHaveURL(/\/desk$/);
-  const desk = await (await page.request.get("/api/desk")).json();
-  expect(desk.projects.map((x: { id: string }) => x.id)).not.toContain(id);
-  expect(desk.library.map((x: { id: string }) => x.id)).not.toContain(`lib-${id}`);
+  const desk = async () => (await page.request.get("/api/desk")).json();   // the discard request lands just after
+  await expect.poll(async () => (await desk()).projects.map((x: { id: string }) => x.id)).not.toContain(id);
+  expect((await desk()).library.map((x: { id: string }) => x.id)).not.toContain(`lib-${id}`);
 });
 
 test("the library lists finished videos; a public one cannot be remade from there", async ({ page }) => {

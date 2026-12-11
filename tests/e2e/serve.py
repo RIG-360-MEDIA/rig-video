@@ -20,7 +20,8 @@ old = (store.now() - dt.timedelta(days=2)).isoformat(timespec="seconds")   # fin
 ids = {}
 for name, stage, head in (("script", "script", "Script stage story"), ("visuals", "visuals", "Visuals stage story"),
                           ("review", "review", "Review stage story"), ("done", "done", "Finished story to remake"),
-                          ("discard", "done", "Finished story to discard"), ("public", "done", "Already public story")):
+                          ("discard", "done", "Finished story to discard"), ("public", "done", "Already public story"),
+                          ("ticks", "done", "Finished story for account ticks")):
     p = c.at_stage(stage, headline=head)
     if stage == "done":
         store.update(p["id"], lambda q: (q["final"].update(builtAt=old),

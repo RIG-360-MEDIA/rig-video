@@ -126,11 +126,18 @@ T3 = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-o", "ServerAliv
 def gpu(use):
     """Hold t3's GPU for "writer" (shared: scripts run side by side) or "voice" (exclusive: waits for running scripts).
     ~/rigvideo/llm/gpu.sh on t3 loads the asked model and unloads the other.
-    ponytail: a steady stream of scripts can keep voice waiting; add a turn queue if that ever happens."""
+    A waiting voice goes before scripts that come after it (2026-12-10: a steady stream of scripts kept voices waiting
+    ~30 min): it holds the turnstile while it waits; a new script passes the turnstile before taking its share."""
     import subprocess
     DATA.mkdir(parents=True, exist_ok=True)
-    with open(DATA / "t3gpu.lock", "a+") as f:
-        fcntl.flock(f, fcntl.LOCK_SH if use == "writer" else fcntl.LOCK_EX)
+    with open(DATA / "t3turn.lock", "a+") as turn, open(DATA / "t3gpu.lock", "a+") as f:
+        fcntl.flock(turn, fcntl.LOCK_EX)                            # a voice waiting in here holds new scripts back
+        if use == "writer":
+            fcntl.flock(turn, fcntl.LOCK_UN)
+            fcntl.flock(f, fcntl.LOCK_SH)
+        else:
+            fcntl.flock(f, fcntl.LOCK_EX)                           # the scripts already running finish first
+            fcntl.flock(turn, fcntl.LOCK_UN)
         try:
             subprocess.run(T3 + [f"~/rigvideo/llm/gpu.sh {use}"], check=True, timeout=900, capture_output=True)
             yield

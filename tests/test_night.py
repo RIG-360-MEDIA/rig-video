@@ -192,3 +192,13 @@ def test_the_window_moved_to_0100_follows_the_setting_everywhere(ed, spawned, mo
     marker("2026-11-28")
     pick = ed.post("/api/picks", json={"kind": "text", "text": ARTICLE}).json()["pick"]
     assert "01:00" in pick["waiting"]
+
+
+def test_an_anchor_story_whose_voices_finish_after_its_check_is_queued(started_log):
+    """2026-12-10: three anchor stories had their check done before their voices; nothing queued them all night."""
+    p = daily("anchor_vo")
+    worker.recheck_changed(store.read(p["id"]))                     # voices done, no anchor check yet: it waits
+    assert "render" not in store.read(p["id"])
+    store.update(p["id"], lambda q: q.update(anchorEdit={"beats": []}))
+    worker.recheck_changed(store.read(p["id"]))                     # voices done after the check: queued now
+    assert store.read(p["id"])["render"]["state"] == "queued"
