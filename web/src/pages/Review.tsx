@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import WaveSurfer from "wavesurfer.js";
 import { Play, Pause, ArrowCounterClockwise, Microphone, VideoCamera, Lock, ArrowRight, CheckCircle, Waveform, Queue, Robot, FilmSlate, Warning, YoutubeLogo, InstagramLogo, FacebookLogo, ArrowSquareOut, PaperPlaneTilt } from "@phosphor-icons/react";
-import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo, savePostText, nightWindow } from "@/data/store";
+import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo, savePostText, nightWindow, ticked, targetsOf, setTick, postTicked } from "@/data/store";
 import type { Project, Section } from "@/data/types";
 import { useProject } from "@/components/story";
 import { RoughCutPlayer, buildCut, buildVoCut, PhonePlayer, type CutSeg, type VoSeg } from "@/components/player";
@@ -377,7 +377,11 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
   const queued = p.stage === "render" && p.render?.state === "queued";
   const making = !current && (f?.state === "building" || p.render?.state === "rendering");
   const pct = Math.round((f?.progress ?? 0) * 100);
-  const canPost = current && !["posting", "posted", "uploading"].includes(yt?.state ?? "");
+  const targets = targetsOf(p);
+  const left = targets.filter((k) => p.posts?.[k]?.state !== "posted");
+  const moving = targets.some((k) => ["posting", "uploading"].includes(p.posts?.[k]?.state ?? ""));
+  const canPost = current && left.length > 0 && !moving;
+  const failed = left.some((k) => p.posts?.[k]?.state === "failed");
   const text = usePostText(p);
   const open_ = yt?.url && <> <a href={yt.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2">Open <ArrowSquareOut size={11} /></a></>;
   const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
@@ -418,18 +422,19 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
 
       <PostText p={p} t={text} />
 
-      <h3 className="mt-5 mb-2 text-[12.5px] font-semibold text-g8">Accounts</h3>
+      <div className="mt-5 mb-2 flex items-baseline justify-between gap-2"><h3 className="text-[12.5px] font-semibold text-g8">Accounts</h3><span className="text-[11.5px] text-g8">Tick where it goes</span></div>
       <ul className="divide-y divide-g4 rounded-sm border border-g4 text-[13px]">
         <li className="flex items-start gap-2.5 p-2.5">
+          <Tick p={p} k="youtube" />
           <YoutubeLogo size={18} weight="fill" className="mt-px shrink-0 text-[#ff0033]" />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2"><span className="font-medium">YouTube</span><span className="text-[12px] text-g8">DNL channel</span></div>
             {yt?.state === "posted" ? <p className="mt-0.5 text-[12px] text-ok">Public{yt.auto ? ", posted by itself an hour after the render" : ""}.{open_}</p>
-              : yt?.state === "awaiting" ? <p className="mt-0.5 text-[12px] text-g9">Unlisted, awaiting approval.{yt.autoAt ? ` Goes public by itself at ${hhmm(yt.autoAt)} IST.` : " Post makes it public."}{open_}</p>
+              : yt?.state === "awaiting" ? <p className="mt-0.5 text-[12px] text-g9">Unlisted, awaiting approval.{!ticked(p, "youtube") ? " Not ticked: it stays unlisted." : yt.autoAt ? ` Goes public by itself at ${hhmm(yt.autoAt)} IST.` : " Post makes it public."}{open_}</p>
               : yt?.state === "uploading" ? <p className="mt-0.5 text-[12px] text-g9">Uploading, unlisted…</p>
               : yt?.state === "posting" ? <p className="mt-0.5 text-[12px] text-g9">Making it public…</p>
               : yt?.state === "failed" ? <p className="mt-0.5 text-[12px] text-warn">{yt.error || "Posting stopped."}</p>
-              : <p className="mt-0.5 text-[12px] text-g8">Connected</p>}
+              : <p className="mt-0.5 text-[12px] text-g8">{ticked(p, "youtube") ? "Goes public when you press Post" : "Not ticked: it won't go to YouTube"}</p>}
           </div>
         </li>
         {igOn && <SocialRow p={p} name="instagram" current={!!current} />}
@@ -437,14 +442,27 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
         {ACCOUNTS.filter((a) => !(igOn && a.id === "instagram") && !(fbOn && a.id === "facebook")).map((a) => <li key={a.id} className="flex items-center justify-between gap-2 p-2.5 text-g8"><span>{a.name}</span><span className="text-[12px]">Not connected yet</span></li>)}
       </ul>
 
-      <Tip label={canPost ? "Choose where it goes, then confirm" : yt?.state === "posted" ? "Already posted" : "Waiting for the final video"}>
+      <Tip label={canPost ? "Check where it goes, then confirm" : !current ? "Waiting for the final video" : !targets.length ? "Tick at least one account" : moving ? "Being posted right now" : "Posted on every ticked account"}>
         <span className="mt-5 block"><Button kind="primary" size="lg" className="w-full" disabled={!canPost} onClick={() => setOpen(true)}>
-          {yt?.state === "posted" ? <><CheckCircle size={15} weight="fill" />Posted</> : canPost ? <><PaperPlaneTilt size={15} weight="fill" />{yt?.state === "failed" ? "Post again" : "Post"}</> : <><Lock size={14} />Waiting for the final video</>}
+          {!current ? <><Lock size={14} />Waiting for the final video</> : !targets.length ? <>Tick an account to post</>
+            : !left.length ? <><CheckCircle size={15} weight="fill" />Posted</> : moving ? <>Posting…</>
+            : <><PaperPlaneTilt size={15} weight="fill" />{failed ? "Post again" : `Post to ${left.length === 1 ? NAME[left[0]] : `${left.length} accounts`}`}</>}
         </Button></span>
       </Tip>
       {open && <PostDialog p={p} text={text.value} onClose={() => setOpen(false)} />}
     </div>
   );
+}
+
+const NAME = { youtube: "YouTube", instagram: "Instagram", facebook: "Facebook" } as const;
+
+/** A tick box on an account row: does this video go there? Locked once it is public there. */
+function Tick({ p, k }: { p: Project; k: keyof typeof NAME }) {
+  const st = p.posts?.[k]?.state;
+  const locked = st === "posted" || st === "posting";
+  return <input type="checkbox" className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#e8604c] disabled:cursor-default"
+    checked={ticked(p, k)} disabled={locked} onChange={(e) => setTick(p.id, k, e.target.checked)}
+    aria-label={`Post this video to ${NAME[k]}`} title={locked ? `It is public on ${NAME[k]}` : undefined} />;
 }
 
 const SOCIAL = {
@@ -461,14 +479,15 @@ function SocialRow({ p, name, current }: { p: Project; name: "instagram" | "face
     onClick={() => postVideo(p.id, name, x?.title || yt?.title || p.headline, x?.description || yt?.description || "")}>{label}</Button>;
   return (
     <li className="flex items-start gap-2.5 p-2.5">
+      <Tick p={p} k={name} />
       <s.Icon size={18} weight="fill" className={cx("mt-px shrink-0", s.color)} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2"><span className="font-medium">{s.label}</span><span className="text-[12px] text-g8">{s.where}</span></div>
         {x?.state === "posted" ? <p className="mt-0.5 text-[12px] text-ok">Public.{x.url && <> <a href={x.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2">Open <ArrowSquareOut size={11} /></a></>}</p>
           : x?.state === "posting" ? <p className="mt-0.5 text-[12px] text-g9">Posting…</p>
           : x?.state === "failed" ? <div className="mt-0.5 text-[12px] text-warn">{x.error || "Posting stopped."}{again(`Post to ${s.label} again`)}</div>
-          : yt?.state === "posted" && current ? <div className="mt-0.5 text-[12px] text-g8">Not posted.{again(`Post to ${s.label}`)}</div>
-          : <p className="mt-0.5 text-[12px] text-g8">Posts as {s.what} when it goes public on YouTube</p>}
+          : !ticked(p, name) ? <p className="mt-0.5 text-[12px] text-g8">Not ticked: it won't go to {s.label}</p>
+          : <p className="mt-0.5 text-[12px] text-g8">Goes up as {s.what} {ticked(p, "youtube") && yt?.state !== "posted" ? "right after YouTube" : "when you press Post"}</p>}
       </div>
     </li>
   );
@@ -525,28 +544,28 @@ function PostText({ p, t }: { p: Project; t: ReturnType<typeof usePostText> }) {
 }
 
 function PostDialog({ p, text, onClose }: { p: Project; text: Text | null; onClose: () => void }) {
-  const igOn = useStore((s) => s.accounts.includes("instagram"));
-  const fbOn = useStore((s) => s.accounts.includes("facebook"));
+  const left = targetsOf(p).filter((k) => p.posts?.[k]?.state !== "posted");
+  const ytOn = left.includes("youtube"), igOn = left.includes("instagram"), fbOn = left.includes("facebook");
   function go() {
     if (!text?.title.trim()) return;
-    postVideo(p.id, "youtube", text.title.trim(), text.description.trim());
-    toast("Posting to YouTube. It is public in a minute or two.", "ok");
+    postTicked(p.id, text.title.trim(), text.description.trim());
+    toast(`Posting to ${left.map((k) => NAME[k]).join(", ")}. Public in a few minutes.`, "ok");
     onClose();
   }
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()} title="Post this video?">
       <div className="space-y-4 p-5 text-[14px]">
-        <div className="flex items-start gap-2.5 rounded-sm border border-g4 bg-g2 p-3 text-[13px]">
+        {ytOn && <div className="flex items-start gap-2.5 rounded-sm border border-g4 bg-g2 p-3 text-[13px]">
           <YoutubeLogo size={18} weight="fill" className="mt-px shrink-0 text-[#ff0033]" />
           <p>YouTube, DNL channel. It becomes <b>public</b> on the channel and in the DNL site's Video Bulletin, as when an editor approves it in the CMS.</p>
-        </div>
+        </div>}
         {igOn && <div className="flex items-start gap-2.5 rounded-sm border border-g4 bg-g2 p-3 text-[13px]">
           <InstagramLogo size={18} weight="fill" className="mt-px shrink-0 text-[#e1306c]" />
-          <p>Instagram, @democracynewslive. It is posted there too, as a <b>public</b> Reel with this title and description, labelled as made with AI.</p>
+          <p>Instagram, @democracynewslive. A <b>public</b> Reel with this title and description, labelled as made with AI.</p>
         </div>}
         {fbOn && <div className="flex items-start gap-2.5 rounded-sm border border-g4 bg-g2 p-3 text-[13px]">
           <FacebookLogo size={18} weight="fill" className="mt-px shrink-0 text-[#1877f2]" />
-          <p>Facebook, Democracy News Live Page. It is posted there too, <b>public</b>, with this title and description.</p>
+          <p>Facebook, Democracy News Live Page. <b>Public</b>, with this title and description.</p>
         </div>}
         {!text ? <div className="skeleton h-24 rounded-sm" /> : <div className="max-h-64 overflow-y-auto rounded-sm border border-g4 p-3 text-[13px]">
           <p className="font-medium text-g10">{text.title}</p>
@@ -555,7 +574,7 @@ function PostDialog({ p, text, onClose }: { p: Project; text: Text | null; onClo
         <p className="text-[12px] text-g8">To change the text, edit it on the Post card first.</p>
         <div className="flex justify-end gap-2">
           <Button kind="ghost" onClick={onClose}>Not yet</Button>
-          <Button kind="primary" disabled={!text?.title.trim()} onClick={go}><YoutubeLogo size={15} weight="fill" />Post to YouTube</Button>
+          <Button kind="primary" disabled={!text?.title.trim()} onClick={go}><PaperPlaneTilt size={15} weight="fill" />Post to {left.map((k) => NAME[k]).join(", ")}</Button>
         </div>
       </div>
     </Dialog>

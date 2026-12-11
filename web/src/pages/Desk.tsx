@@ -394,12 +394,12 @@ function ReadyToPost() {
         <div className="space-y-4 p-5 text-[14px]">
           <div className="flex items-start gap-2.5 rounded-sm border border-g4 bg-g2 p-3 text-[13px]">
             <YoutubeLogo size={18} weight="fill" className="mt-px shrink-0 text-[#ff0033]" />
-            <p>Each becomes <b>public</b> on the DNL YouTube channel with its title and description, as when an editor approves it in the CMS.{igOn || fbOn ? ` Each is posted to ${[igOn && "Instagram", fbOn && "Facebook"].filter(Boolean).join(" and ")} too.` : ""}</p>
+            <p>Each becomes <b>public</b> on the accounts ticked on its Post card, with its title and description{igOn || fbOn ? " (9:16 videos: YouTube, Instagram and Facebook; anchor videos: YouTube, unless changed there)" : ""}.</p>
           </div>
           <ol className="list-decimal space-y-1 pl-5 text-[13px]">{items.map((p) => <li key={p.id}>{p.headline}</li>)}</ol>
           <div className="flex justify-end gap-2">
             <Button kind="ghost" onClick={() => setOpen(false)}>Not yet</Button>
-            <Button kind="primary" onClick={() => { setOpen(false); void postAll(items.map((p) => p.id)); }}><YoutubeLogo size={15} weight="fill" />Post all to YouTube</Button>
+            <Button kind="primary" onClick={() => { setOpen(false); void postAll(items.map((p) => p.id)); }}><PaperPlaneTilt size={15} weight="fill" />Post all</Button>
           </div>
         </div>
       </Dialog>

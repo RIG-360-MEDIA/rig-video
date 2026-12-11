@@ -289,6 +289,17 @@ def final_fp(p):
     return hashlib.sha1(json.dumps(parts).encode()).hexdigest()[:12]
 
 
+ACCOUNTS = ("youtube", "instagram", "facebook")
+
+
+def post_to(p):
+    """The accounts this story's video goes to (user 2026-12-11: ticked on the Post card). Untouched: every account for
+    a 9:16 video, only YouTube for an anchor (16:9) one."""
+    vo = p.get("format") == "vo_only"
+    want = {"youtube": True, "instagram": vo, "facebook": vo, **(p.get("postTo") or {})}
+    return [k for k in ACCOUNTS if want.get(k)]
+
+
 def post_description(p):
     """The YouTube description (user 2026-12-09): what the story is about, written by the script model
     (`ytSummary`, worker.describe), else the article's opening, then the link to the full story. Both formats.

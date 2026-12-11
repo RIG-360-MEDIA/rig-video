@@ -19,7 +19,7 @@ SIGNED_IN = {
     ("POST", "/api/projects/{pid}/rewrite"), ("GET", "/api/places"), ("POST", "/api/projects/{pid}/keywords"),
     ("POST", "/api/projects/{pid}/keywords/{kid}/research"), ("POST", "/api/projects/{pid}/moments"),
     ("POST", "/api/projects/{pid}/uploads"), ("POST", "/api/projects/{pid}/maps"), ("POST", "/api/projects/{pid}/render"),
-    ("POST", "/api/projects/{pid}/final"), ("GET", "/api/projects/{pid}/post"), ("POST", "/api/projects/{pid}/post"), ("PUT", "/api/projects/{pid}/post"), ("GET", "/api/projects/{pid}"),
+    ("POST", "/api/projects/{pid}/final"), ("GET", "/api/projects/{pid}/post"), ("POST", "/api/projects/{pid}/post"), ("PUT", "/api/projects/{pid}/post"), ("PUT", "/api/projects/{pid}/post-to"), ("GET", "/api/projects/{pid}"),
     ("POST", "/api/post-all"), ("POST", "/api/projects/{pid}/cancel"), ("POST", "/api/projects/{pid}/moveup"),
     ("POST", "/api/projects/{pid}/remake"), ("POST", "/api/projects/{pid}/archive"), ("POST", "/api/library/{item}/duplicate"),
     ("GET", "/files/{pid}/{rel:path}"), ("POST", "/api/picks"), ("POST", "/api/picks/file"), ("DELETE", "/api/picks/{pick}"),

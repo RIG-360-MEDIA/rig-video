@@ -578,11 +578,30 @@ export function queueRender(id: Id) {
 }
 export async function postAll(ids: Id[]) {
   const r = await act(post<{ posted: Id[]; skipped: Record<Id, string> }>("/api/post-all", { ids }));
-  if (r) toast(`Uploading ${r.posted.length} ${r.posted.length === 1 ? "video" : "videos"} to YouTube${Object.keys(r.skipped).length ? `, ${Object.keys(r.skipped).length} skipped` : ""}.`, "ok");
+  if (r) toast(`Posting ${r.posted.length} ${r.posted.length === 1 ? "video" : "videos"} to their ticked accounts${Object.keys(r.skipped).length ? `, ${Object.keys(r.skipped).length} skipped` : ""}.`, "ok");
   void poll();
 }
 /** Finished and not posted to YouTube yet (or its post failed). */
-export const awaitingPost = (p: Project) => p.stage === "done" && p.final?.state === "ready" && !p.final.stale && !["posted", "posting", "uploading"].includes(p.posts?.youtube?.state ?? "");
+export const ACCOUNT_ORDER: Platform[] = ["youtube", "instagram", "facebook"];
+/** Ticked on the Post card (untouched: a 9:16 video goes everywhere, an anchor video to YouTube only). */
+export const ticked = (p: Project, k: Platform) => p.postTo?.[k] ?? (k === "youtube" || p.format === "vo_only");
+/** Ticked and connected. */
+export const targetsOf = (p: Project) => ACCOUNT_ORDER.filter((k) => state.accounts.includes(k) && ticked(p, k));
+/** Finished and not on all its ticked accounts yet (nothing of it being uploaded right now). */
+export const awaitingPost = (p: Project) => {
+  if (p.stage !== "done" || p.final?.state !== "ready" || p.final.stale) return false;
+  const t = targetsOf(p);
+  return t.some((k) => p.posts?.[k]?.state !== "posted") && !t.some((k) => ["posting", "uploading"].includes(p.posts?.[k]?.state ?? ""));
+};
+/** A tick box on the Post card. */
+export function setTick(id: Id, k: Platform, on: boolean) {
+  set((d) => { const p = d.projects[id]; if (p) p.postTo = { ...(Object.fromEntries(ACCOUNT_ORDER.map((a) => [a, ticked(p, a)])) as Record<Platform, boolean>), [k]: on }; });
+  void act(api<Project>(`/api/projects/${id}/post-to`, { method: "PUT", json: { [k]: on } })).then(took).then(() => poll());
+}
+/** Post: the video to its ticked accounts. */
+export function postTicked(id: Id, title: string, description: string) {
+  void act(post<Project>(`/api/projects/${id}/post`, { platform: "all", title, description })).then(took).then(() => poll());
+}
 export function cancelRender(id: Id) { void act(post<Project>(`/api/projects/${id}/cancel`)).then(took).then(() => poll()); }
 export function moveUp(id: Id) { void act(post(`/api/projects/${id}/moveup`)).then(() => poll()); }
 
