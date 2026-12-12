@@ -37,13 +37,13 @@ ls -t "$STATE/backups"/*.tgz | tail -n +21 | xargs -r rm --                 # ke
 
 say "t3: script model switch + voice tools"
 SSH3="ssh -o BatchMode=yes -o ConnectTimeout=20 -i $T3KEY"
-put -e "$SSH3" "$SRC/hosts/t3/gpu.sh" "$T3:rigvideo/llm/gpu.sh"
+put -e "$SSH3" "$SRC/hosts/t3/gpu.sh" "$SRC/hosts/shared/gpuhold.sh" "$SRC/hosts/t3/gpuhold.units" "$T3:rigvideo/llm/"
 put -e "$SSH3" "$SRC/hosts/t3/systemd/" "$T3:.config/systemd/user/"
 put -e "$SSH3" "$SRC/studio-app/pipeline/tools/voice_lab/chatterbox_takes.py" "$T3:anchor-studio/voice_lab/"
-$SSH3 "$T3" 'systemctl --user daemon-reload'
+$SSH3 "$T3" 'systemctl --user daemon-reload && systemctl --user enable --now -q rigvideo-gpuhold-sweep.timer'
 
 say "t8: vision model + clip checker"
-tar -czf - -C "$SRC/hosts/t8" vision systemd | ssh -o BatchMode=yes -o ConnectTimeout=20 -i "$T8KEY" "$T8" deploy
+tar -czf - -C "$SRC/hosts/t8" vision systemd -C "$SRC/hosts/shared" --transform 's|^gpuhold.sh$|vision/gpuhold.sh|' gpuhold.sh | ssh -o BatchMode=yes -o ConnectTimeout=20 -i "$T8KEY" "$T8" deploy
 
 say "t7: API, site, pipeline, 9:16 tools, footage backend"
 put "$SRC/server/" "$A/rigvideo/server/"

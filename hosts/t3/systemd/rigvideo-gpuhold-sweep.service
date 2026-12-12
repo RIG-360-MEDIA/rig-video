@@ -1,0 +1,6 @@
+[Unit]
+Description=RIG-Video GPU hold: give the GPU back if our job holding it is gone (gpuhold.sh sweep)
+
+[Service]
+Type=oneshot
+ExecStart=/home/trijya-3/rigvideo/llm/gpuhold.sh sweep

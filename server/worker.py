@@ -997,7 +997,7 @@ def part(pid, sid, text=None):
 def step_search(p):
     pid = p["id"]
     store.job(pid, "search", note="Waiting its turn (a render is using the machine)")
-    with store.search_turn(), ThreadPoolExecutor(1) as checks:   # searches run side by side,
+    with store.search_turn(), store.hold("t8"), ThreadPoolExecutor(1) as checks:   # searches run side by side,
         c = sv_client()                                             # only a render waits for them; clip checks queue on t8
         p = store.read(pid)                                         # while the next part searches
         if p["format"] == "vo_only":
@@ -1044,7 +1044,7 @@ def step_search(p):
 def step_keyword(p, sid, kid):
     """One keyword the user added (or asked to search again) on one section."""
     pid = p["id"]
-    with store.search_turn():
+    with store.search_turn(), store.hold("t8"):
         c = sv_client()
         p = store.read(pid)
         s = find(p, sid)
