@@ -3,6 +3,10 @@
 Written 2026-12-03 after the night of 12-02→03, when one clip check finished its work at 02:53 but its job never
 ended, and held the machine until the 07:00 stop. Every story behind it waited all night.
 
+Sections 1–5 are the contract and the record as written for v1.1.5. Section 6 records what changed and what real
+nights showed up to **v1.1.25 (2026-12-12)**. Where "00:00–07:00" appears below, read "the night window"
+(`RIGVIDEO_RENDER_WINDOW`; live 01:00–07:00 since 2026-12-09).
+
 ## 1. How the pipeline must behave in production
 
 The daily run has no person watching it between 00:00 and 07:00. So the pipeline itself must guarantee these rules.
@@ -17,7 +21,7 @@ Each rule is checked by the simulation (section 4); a change that breaks one doe
 | R5 | **Waiting work gets its turn.** | A render waiting for the machine gets it within a bounded time: new searches and checks do not start while a render waits. Checks run one at a time but each is bounded, so the queue drains. |
 | R6 | **Passing errors are retried, real errors fail fast.** | A dropped connection, a 503, a vision-model miss or a t3 blip is retried a bounded number of times with backoff. A permanent error (no footage at all, a broken script) fails the step at once with a plain reason. |
 | R7 | **Every state can be recovered.** | After a crash, a restart, a kill or 07:00, every job is either running with a live process of its own, waiting with a reason, or failed with a reason. Never "running" without a process. Never two copies of one job. A story never sits in a stage with no job to move it on. |
-| R8 | **The night window is exact.** | Nothing new starts outside 00:00–07:00. At 07:00 everything at work stops, our GPU tenants come back, and the work goes back in line for the next night. Nothing starts that cannot finish before 07:00 (an anchor render after ~06:00). |
+| R8 | **The night window is exact.** | Nothing new starts outside the night window (`RIGVIDEO_RENDER_WINDOW`, live 01:00–07:00). At 07:00 everything at work stops, our GPU tenants come back, and the work goes back in line for the next night. Nothing starts that cannot finish before 07:00 (an anchor render after ~06:00). |
 | R9 | **Inputs are bounded before expensive work.** | No video longer than 40 minutes, no live stream, no video of unknown length is downloaded whole, transcribed or split. Downloads have a size and time limit. |
 | R10 | **The daily run moves by itself.** | Selection → write → voice → search → check → type decision → render → final → upload, with no person needed until Post. A failed step of a daily story is tried once more by itself before it waits for an editor. |
 | R11 | **Every stop says why.** | Each timeout, retry and failure is logged with its cause (which video, which server, how long), so the morning report names the root cause. |
@@ -175,3 +179,33 @@ that story only. Posting shows failed only because the sandbox has no YouTube ke
 Found and fixed on the way (runs 1–2): a lock holder still showing a stale "Waiting its turn" note (the watchdog now
 reads lock waits from the kernel, never notes); the sim's quiet limit below the per-download cap; a 4-min vision
 outage failing a story (now waited out up to 15 min).
+
+## 6. Since then (v1.1.6–v1.1.25)
+
+Only completed real nights count as proof (owner, 2026-12-09); simulator passes do not.
+
+### Real nights
+
+| Night | Result | Root causes found | Fixed in |
+|---|---|---|---|
+| 2026-12-08 | 0 videos | t7 crashed at 03:21 IST and stayed off until 10:00 | v1.1.7: t8 night watch, wake-on-LAN |
+| 2026-12-05, 12-09 | 0 videos | Other teams' models shared t7's GPU; speech-to-text crawled | v1.1.8: t7's GPU is ours alone in the window (`nightgpu.py`) |
+| 2026-12-10 (first full automatic night; window widened by hand, cap 10 per format) | 10 anchor + 10 vertical in 7 h 56 min (01:00–08:56), all uploaded unlisted with descriptions | (1) "Mixing and captions" hung: numpy OpenBLAS threads spinning under load; (2) the writer gave up as "busy" again and again on a shared t3 (45 s first-token limit vs ~20 tokens/s prompt reading); (3) `gpu.sh writer`'s one-token probe queued behind a running script and timed out; (4) vo-vision's 32k context overflowed (HTTP 400 loop); (5) the description prompt's `"..."` example was copied; (6) anchor stories whose voices finished after their check were never queued; (7) voices starved behind queued scripts on t3; (8) the description at upload held t3; (9) the night guard killed our own processes started by hand | (1) `OPENBLAS_NUM_THREADS=1` in t7's `api.env`; (2) v1.1.12 + `api.env` 300 s / 0.5 tokens/s; (3) v1.1.25 fast path; (4) v1.1.14 (#26) context 49152; (5) v1.1.13; (6)–(8) v1.1.24; (9) v1.1.25 `nightgpu.ours` |
+| 2026-12-12 | 3 videos | t8's WSL froze 03:34–10:29 IST; every footage judge call waited 600 s × 3 tries before Groq, so searches crawled and queued renders never got the machine | v1.1.25: 10 s connect limit, no retries, a dead local LLM skipped for 10 min; t8 `vision-llm` watch timer |
+
+### Status of the edge cases in section 2 that changed
+
+| # | Now |
+|---|---|
+| L4 | Fixed (v1.1.25): the backend's local LLM client connects with a 10 s limit and `max_retries=0`; after one connection error or timeout the local server is skipped for `LLM_LOCAL_DOWN_S` (600 s) and calls go to Groq. A long answer may still take up to 600 s. |
+| L6 | Fixed (v1.1.24): `store.gpu` has a turnstile (`t3turn.lock`); a waiting voice goes before scripts that arrive after it. |
+| R8 / day GPUs | t3 and t8 are now ours only while one of our jobs runs there (v1.1.25, `gpuhold.sh`, `RIGVIDEO_BOX_HOLD=1`); t7 for the whole window. A hold not refreshed for 90 min is given back by the box's sweep timer, so a dead t7 never keeps another team's service stopped. |
+
+### New rules since the contract
+
+- **The night can close early.** With `RIGVIDEO_FORMAT_CAP` set, once every kind (9:16, anchor) has made that many
+  videos the API writes `night_done`; the window counts as closed for the rest of the night (`store.in_window`), so our
+  work stops and t7's GPU is given back. Not set on t7 on 2026-12-12.
+- **A daily story never waits for a person to queue it**, including an anchor story whose voices finish after its
+  check (`recheck_changed` → `queue_daily`).
+- **Nothing GPU-bound runs at upload**: the description is written with the script.

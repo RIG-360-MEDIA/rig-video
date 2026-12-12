@@ -1,17 +1,21 @@
 # Reference: the API, storage, script writer and LLM pool
 
-> `file:line` references point at the code as of 2026-11-25; after later changes, search by the name given next to them.
+> Brought up to date for **v1.1.25 (2026-12-12)**. `file:line` references are from 2026-11-25 and have drifted; search
+> by the name given next to them. Parts added since then are referenced by name only.
 
 This chapter is the code-level reference for five files and the two helpers they share:
 
 | File | Lines | What it is |
 |---|---|---|
-| `server/app.py` | 1027 | FastAPI app: sign-in, every HTTP route, job spawning, the job loop (`monitor`), the daily run, auto-posting |
-| `server/store.py` | 308 | Project storage on disk, file locks, t3 GPU switch, render window, accounts and sessions |
-| `server/writer.py` | 439 | Script prompts, JSON schemas, code checks, and the one function that talks to the writer model |
+| `server/app.py` | 1655 | FastAPI app: sign-in, every HTTP route, job spawning, the job loop (`monitor`), the watchdog and 07:00 stop, the daily run, posting and auto-posting |
+| `server/store.py` | 509 | Project storage on disk, file locks, t3 GPU switch and turnstile, t3/t8 GPU holds, night window and format caps, post accounts and description, accounts and sessions |
+| `server/writer.py` | 443 | Script prompts, JSON schemas, code checks, and the one function that talks to the writer model |
+| `server/nightgpu.py` | 144 | t7's GPU is ours in the night window (`claim`, `release`, `ours`) |
+| `server/instagram.py` | 132 | Instagram Reels through the Graph API (keys file, container, publish) |
+| `server/facebook.py` | 93 | Facebook Page Reels and Page videos (same keys file) |
 | `tests/` | the regression suite | Run by CI on every pull request; see `docs/TESTING.md` |
 | `studio-app/pipeline/orchestrator/llm.py` | 119 | The LLM provider pool (fallback path) |
-| `studio-app/pipeline/orchestrator/common.py` | 85 | Shared paths and `load_env()` |
+| `studio-app/pipeline/orchestrator/common.py` | 32 | Shared paths and `load_env()` |
 
 It assumes you have read the overview in `docs/HANDOFF.md`. For what the jobs do, see HANDOFF section 4 ("The life of
 one story"); for where files live, section 8 ("Data"); for env files, section 11 ("Configuration and secrets"); for
@@ -45,6 +49,10 @@ Module-level names (`app.py:19-32`):
 
 On startup (`_start`, `app.py:161`) it creates `PROJECTS` and starts one daemon thread named `monitor`. `/api/health`
 reports whether that thread is alive.
+
+**gzip** (`ApiGzip`, v1.1.16/v1.1.21): a middleware gzips responses over 2000 bytes for `/api/*`, `/` and any path
+ending `.js`, `.css`, `.html`, `.svg` or `.json`. Never `/files/*` (video must stay byte-range seekable), images or
+fonts.
 
 ### 1.2 Auth: cookies, `user()`, `mine()`
 
@@ -122,12 +130,26 @@ An endless loop; each pass is wrapped in `try/except` that prints `monitor: <err
        `final` → `final.state = "failed"`, note "Interrupted. Make it again.";
        `post` → every `posts.*` in `posting`/`uploading` becomes `failed` with "Interrupted. Post again."
    - `auto_post(p)`, inside its own `try/except` so one story's error does not stop the loop.
-3. **Start the next render.** If `queue()[0]` is `queued` (so nothing is rendering or assembling), no `render` key is in
-   `RUNNING`, and `store.in_render_window()`: set `render.state = "rendering"` and `spawn(id, "render")`.
-4. **Selection.** If env `RIGVIDEO_NO_SELECTION` is not `1`, and `selection/<today IST>.json` does not exist, and no
-   selection process has been started or the last one has exited and was started more than 1800 s ago: start
-   `worker.py selection`. So it retries at most every 30 minutes until the file exists.
-5. **Daily run.** If env `RIGVIDEO_DAILY_AUTO == "1"`: `daily_start()`. It does nothing if today's marker exists or
+3. **Day.** Outside the window (`store.in_window()` false), at most once a minute: `stop_by_day()` (every night job at
+   work is stopped with its whole process tree; a render goes back to the front of the queue, any other job is started
+   again to wait for the next window; the footage backend is killed) and `nightgpu.release()`.
+4. **Night done.** In the window with `RIGVIDEO_FORMAT_CAP` set and both kinds capped (`store.capped("vo_only")` and
+   `store.capped("anchor_vo")`): prints `night done: …` and writes `DATA/night_done` = `store.run_start()` (ISO). From
+   then on `store.in_window()` is false for the rest of tonight, so the next pass runs step 3.
+5. **Night GPU.** In the window, at most every 30 s: `nightgpu.claim()`.
+6. **Once a minute:** `watchdog()` (a night job, or a render, with nothing moving for `RIGVIDEO_STALL_MIN` = 25 min is
+   stopped and started again once; stuck again = failed with the reason), `retry_daily()` (a failed daily step is
+   started once more, 10 min after it failed; never a post), and with `RIGVIDEO_FORMAT_CAP` set in the window,
+   `vertical_full_to_anchor()` (1.9).
+7. **Start the next render** (`start_render`): only in `store.in_render_window()` (window and no render hold) and with
+   no render in `RUNNING`. A story marked rendering/assembling with no live render job goes back to `queued`. The first
+   `queued` story starts, skipping anchor formats after `LAST_ANCHOR` (env `RIGVIDEO_LAST_ANCHOR_START`, `06:00`) and
+   any format whose kind is capped tonight.
+8. **Selection.** If env `RIGVIDEO_NO_SELECTION` is not `1` and no selection process is running, and either
+   `selection/repick` exists (an editor changed the picks) or `selection/<store.run_day()>.json` is missing and the last
+   start was more than 1800 s ago: start `worker.py selection` (output into `selection/log.txt`). `run_day()` is
+   tomorrow's date from `RIGVIDEO_PICKS_AT` (17:00) on. The worker itself waits for `store.picks_open()`.
+9. **Daily run.** If env `RIGVIDEO_DAILY_AUTO == "1"`: `daily_start()`. It does nothing if today's marker exists or
    today's selection does not (so it runs once, at 00:00 when the selection is done; only own picks for today start
    before that).
 
@@ -136,8 +158,11 @@ An endless loop; each pass is wrapped in `try/except` that prints `monitor: <err
 Runs for every project on every monitor pass. It acts only when `stage == "done"`, `public(p).final` is `ready`, not
 `stale`, has `builtAt`, and no `post` job is running. `age` = minutes since `final.builtAt`.
 
+First `targets(p)` = the ticked accounts (`store.post_to`) that are connected (`platforms()`).
+
 | Condition | Action |
 |---|---|
+| YouTube not in `targets(p)` | Nothing goes to YouTube (no unlisted upload either). Format `anchor_only`, `AUTO_PUBLISH_MIN <= age < 24 h`: `queue_social` to every ticked account with no post record yet, with `post_text(p)`, by `auto`. |
 | no `posts.youtube` yet and `age < 24 h` | `queue_post(..., "auto", upload_only=True)` with the default title and description: uploads **unlisted** into "Awaiting approval". For `anchor_only` it also stores `autoAt` = `builtAt + AUTO_PUBLISH_MIN`. |
 | `posts.youtube.state == "awaiting"`, format `anchor_only`, `age >= AUTO_PUBLISH_MIN` | `queue_post(..., "auto")` with the stored title and description: makes it **public**. |
 
@@ -146,18 +171,28 @@ record are left alone.
 
 ### 1.8 Posting helpers
 
-- **`post_text(p)`** (`app.py:842`): title = headline, cut to 97 characters at a word plus "..." if over 100.
-  Description lines: "Video Bulletin", blank, the first part's text; "Read the full story: <url>" only if the source URL
-  contains `/long-read/` (the DNL CMS maps the video to its story from this line); "Voiced by <anchor>, an AI-generated
-  voice." (VO only) or "Presented by <anchor>, an AI-generated news anchor."; "The script is written from Democracy
-  News Live's reporting."
-- **`can_post(p, platform)`** (`app.py:882`): returns `""` if postable, else the reason: final not ready or stale;
-  already posted; posting/uploading or a `post` job running.
-- **`queue_post(pid, platform, title, description, by, upload_only=False, extra=None)`** (`app.py:895`): writes
-  `posts[platform]`, keeping `videoId, url, fp, sent, queued, uploadedAt, autoAt` from the old record (so a retry never
-  uploads a second copy), sets `state` `uploading` (upload only) or `posting`, `title`, `description`, `by`, `at`, and
-  `auto: true` when `by == "auto"`. Then `spawn(pid, "post", platform[, "upload"])`.
-- `PLATFORMS = ("youtube",)` (`app.py:839`).
+- **`platforms()`**: the connected accounts: `youtube`, plus `instagram` if `instagram.connected()` (the keys file has
+  `user_id` and `token`), plus `facebook` if `facebook.connected()` (the same file also has `"facebook": true` and
+  `page_id`). Replaced the constant `PLATFORMS = ("youtube",)` in v1.1.14.
+- **`post_text(p)`**: the editor's own `postText` (Post card) if it has a title. Else title = headline, cut to 97
+  characters at a word plus "..." if over 100, and description = `store.post_description(p)` (3.6): the script model's
+  summary (`ytSummary`) or the article's opening, then a blank line and `Read the full story: <source url>` (the DNL
+  CMS maps the video to its story from this line). The AI label is not in the text: it rides on the upload
+  (`containsSyntheticMedia`) and on Meta's `is_ai_generated`.
+- **`targets(p)`** = ticked and connected; **`todo(p)`** = targets the video is not `posted` on yet.
+- **`can_post(p, platform)`**: `""` if one account is postable, else the reason: final not ready or stale; already
+  posted; posting/uploading or a `post` job running.
+- **`can_post_all(p)`**: the same for Post with `platform: "all"`: final not ready → "Wait until the final video is
+  made."; no target → "Tick at least one account."; nothing left → "It is already posted on every ticked account.";
+  a `post` job or a target `posting`/`uploading` → "It is being uploaded right now.".
+- **`go_post(p, title, description, by)`**: YouTube in `todo` → `queue_post(..., "youtube", ...)` (the `post youtube`
+  job posts Instagram and Facebook after YouTube); else `queue_social(pid, todo, ...)`.
+- **`queue_post(pid, platform, title, description, by, upload_only=False, extra=None)`**: writes `posts[platform]`,
+  keeping `videoId, url, fp, sent, queued, uploadedAt, autoAt, containerId, containerAt, kind` from the old record (so a
+  retry never uploads or publishes a second copy), sets `state` `uploading` (upload only) or `posting`, `title`,
+  `description`, `by`, `at`, and `auto: true` when `by == "auto"`. Then `spawn(pid, "post", platform[, "upload"])`.
+- **`queue_social(pid, names, title, description, by)`**: the same for each Instagram/Facebook name (keeping
+  `containerId, containerAt, videoId, kind, sent`), then `spawn(pid, "post", "social")`.
 
 ### 1.9 The daily run: `daily_start(only=None)` (`app.py:323`)
 
@@ -173,6 +208,12 @@ record are left alone.
   starts with no anchor; the footage check decides.", at}})`, then `spawn(id, "write")`.
   `_autoApprove` makes the worker approve the script by itself and start voice and search (`worker.step_write`,
   `worker.py:207`).
+
+**`vertical_full_to_anchor()`** (v1.1.11; monitor, once a minute, in the window, with `RIGVIDEO_FORMAT_CAP` set): only
+when 9:16 is capped tonight and anchor is not. Every `dnl` story with `_daily`, format `vo_only`, no ready final, no
+render `rendering`/`assembling` and no live running job is switched with `store.switched(q, "anchor_vo", "Tonight's 9:16
+target is reached: given an anchor.", "auto")`, marked `formatWhy.decided`, and then `write` (no anchor script yet) or
+`voice` + `search` are spawned. It prints `9:16 full: <id> -> anchor (<job>)`.
 
 ### 1.10 `make_project(...)` (`app.py:314`)
 
@@ -227,9 +268,14 @@ It also returns `bodies = {pick id: body}`, the article text used as the story s
   `offered` (= `status == "ready"`).
 - **`job_view(p)`** (`app.py:206`): the first of `write, search, check, voice` present in `_jobs` (voice only when it
   failed), as `{kind, progress, note, failed?, parts?}`. `parts` (per-part search progress) is included unless failed.
-- **`view(p)`** (`app.py:216`): `store.public(p)`. While the render is queued, rendering or assembling it adds
-  `render.queuePosition` (index in `queue()`), and if queued outside the render window `render.waitNote`
-  = "Starts at <window start> IST".
+- **`view(p, order=None)`**: `store.public(p)` plus `postTo` = `{youtube, instagram, facebook: bool}` from
+  `store.post_to(p)` (the defaults filled in). While the render is queued, rendering or assembling it adds
+  `render.queuePosition` (index in `order`, the queue's ids; read from `queue()` when not given), and if queued:
+  `render.waitNote` = "Renders are on hold tonight; they start when the hold is lifted" during a render hold, else
+  "Starts at <window start> IST" outside the window. The desk passes `order` so the story files are read once per poll
+  (v1.1.16).
+- **`slim(v)`** (v1.1.17): a finished story (`stage == "done"`) on the desk: the view without `visuals`, `edit`,
+  `anchorEdit` and `source.text`, with `slim: true`. `GET /api/projects/{pid}` returns the whole view.
 
 ### 1.14 Other helpers
 
@@ -262,7 +308,8 @@ Unless stated, the response is the project as `view()` returns it.
 | POST | `/api/login` (`app.py:54`) | no | `email`, `password` | Checks the password, sets the cookie | `{ok: true}` | 401 "That email and password don't match." (after a 1 s wait) |
 | POST | `/api/logout` (`:65`) | no | — | Deletes the cookie | `{ok: true}` | — |
 | GET | `/api/health` (`:226`) | no | — | Deploy and boot check | `{ok, version (the VERSION file next to server/, else "dev"), monitor (thread alive)}` | — |
-| GET | `/api/desk` (`:234`) | yes | — | Everything the Desk shows | `{user {id,name,email,role,workspaceId}, workspace, picks, hiddenPicks, defaults, formats, anchors, projects (non-archived, as view()), jobs {id: job_view}, queue (render records of this workspace), library (from `_library`, newest first)}` | — |
+| GET | `/api/anchors` | no | — | The presenters on offer, for the public landing page | `[{id, name, gender, face, voiceSample, regions, offered}]` (offered anchors only) | — |
+| GET | `/api/desk` (`:234`) | yes | — | Everything the Desk shows. Reads every story file once (v1.1.16). | `{user {id,name,email,role,workspaceId}, workspace, picks, hiddenPicks, defaults, formats, anchors, projects (non-archived, as view(); stage `done` ones `slim()`), jobs {id: job_view}, nightWindow (the `RIGVIDEO_RENDER_WINDOW` string), accounts (`platforms()`), queue (render records of this workspace), library (from `_library`, newest first)}` | — |
 | PUT | `/api/prefs` (`:250`) | yes | `defaults` (only keys already in defaults; `format` must be valid), `hiddenPicks` (strings cut to 20 chars, last 500 kept) | Saves per-user prefs; `hiddenPicks` is the **workspace's** removed picks (`DATA/removed_picks/<ws>.json`, for everyone; the daily run skips them; a change before tonight's run makes the picks again) | the prefs | — |
 
 `picks` on the desk: only when the workspace has `picksFeed`. A pick already made into a story (any user's `_pick`) or
@@ -284,6 +331,7 @@ hidden by this user is removed, and the list is cut to the number of main picks,
 
 | Method | Path | Auth | Body | What it does | Jobs | Errors |
 |---|---|---|---|---|---|---|
+| GET | `/api/projects/{pid}` | yes | — | One whole story (v1.1.17; the desk sends finished ones slim) | none | 404 |
 | PUT | `/api/projects/{pid}` (`:395`) | yes | any of `headline, targetSeconds, tone, format, facts, ticker, lt, stage, anchorId, versions, visuals, edit` | The site's save; see 2.3.1 | `write`, `voice`, `cut` as needed | 409 "The script is still being written."; 400 unknown format; 400 "No such anchor." |
 | POST | `/api/projects/{pid}/approve` (`:509`) | yes | — | `store.approved` | `voice` + `search` | 409 "Wait until the script is written." (writing, or no parts in this format) |
 | POST | `/api/projects/{pid}/switch` (`:521`) | yes | `format` (`vo_only` or `anchor_vo`, not the current one) | `switch_to(..., "Switched by <name>", "editor")` | `write`, or `voice` + `search` | 400 "Choose the other type."; 409 while `stage` is `render`/`done` or writing |
@@ -362,21 +410,23 @@ Errors: 409 "The clips can be checked once the script is approved, and not while
 |---|---|---|---|---|---|---|
 | POST | `/api/projects/{pid}/render` (`:805`) | yes | `outro` (default on) | Puts the story in the queue: `stage "render"`, `_queuedAt`, `extras.outro`, `render {projectId, state "queued", queuePosition 0, percent 0, etaIso null}`. The monitor starts it. | `render` (later, by the monitor) | 409 "Wait until every part has its voice."; 409 "Wait until the edit is checked." (VO only) |
 | POST | `/api/projects/{pid}/final` (`:824`) | yes | — | Makes the VO final again; `final.state "building"` | `final again` | 409 nothing to make (`final_fp` is None); 409 being made; 409 outside the render window |
-| GET | `/api/projects/{pid}/post` (`:858`) | yes | — | Default post text | — | `{platforms, title, description}` |
-| POST | `/api/projects/{pid}/post` (`:865`) | yes | `platform`, `title` (100 chars), `description` (5000 chars) | Publishes (`queue_post(..., by = email or id)`) | `post youtube` | 400 "That account is not connected yet."; 400 "Give it a title."; 409 `can_post` reason |
-| POST | `/api/post-all` (`:926`) | yes | `ids` | Each story: same checks as one Post; title/description from `posts.youtube` if set, else `post_text` | `post youtube` per story | Never fails as a whole: `{posted: [ids], skipped: {id: reason}}` ("Not found." for a missing story) |
+| GET | `/api/projects/{pid}/post` | yes | — | Post text | — | `{platforms (= platforms()), title, description}` from `post_text(p)` |
+| PUT | `/api/projects/{pid}/post` | yes | `title` (spaces squeezed, 100 chars), `description` (5000 chars) | The Post card's text, saved as typed (v1.1.18): `postText = {title, description, by, at}`; every `posts.*` record not yet `posted`/`posting` gets the new title and description too | none | 400 "Give it a title."; 409 "This video is already public on YouTube; change its text there." |
+| PUT | `/api/projects/{pid}/post-to` | yes | `{youtube?, instagram?, facebook?: bool}` | The Post card's ticks (v1.1.23): `postTo` = the current effective ticks merged with the body | none | 400 "Tick or untick youtube, instagram or facebook." (empty body, other key or non-bool); 409 "It is already public on <account>." when unticking an account it is `posted`/`posting` on |
+| POST | `/api/projects/{pid}/post` | yes | `platform` (`all`, or one account), `title` (100 chars), `description` (5000 chars) | `all` (Post / Post all): `can_post_all`, then `go_post` (YouTube first if ticked, Instagram and Facebook after it in the same job; else the `social` job). One account (a "Post to … again" button): `can_post`, then `queue_post(..., platform, ...)` | `post youtube` or `post social`, or `post <account>` | 400 "That account is not connected yet."; 400 "Give it a title."; 409 `can_post_all` / `can_post` reason |
+| POST | `/api/post-all` | yes | `ids` | Each story: `can_post_all`; title/description from `posts.youtube` if set, else `post_text`; then `go_post` | as Post `all`, per story | Never fails as a whole: `{posted: [ids], skipped: {id: reason}}` ("Not found." for a missing story) |
 | POST | `/api/projects/{pid}/cancel` (`:948`) | yes | — | Removes a **queued** render; `stage "review"` | none | 409 "Only a waiting render can be cancelled." |
 | POST | `/api/projects/{pid}/moveup` (`:960`) | yes | — | Swaps `_queuedAt` with the queued story ahead | none | `{ok: true}` (no error if already first or not queued) |
-| POST | `/api/projects/{pid}/archive` (`:972`) | yes | — | `_archived = true` (hidden from the desk) | none | `{ok: true}`; 409 while any job runs, or (a rendered story) while its YouTube video is public, being made public or uploading |
-| POST | `/api/projects/{pid}/remake` | yes | `{now?: bool}` | A rendered story (`stage done`) is opened again: `stage review`; `render`, `final`, `_library`, `videoId` removed; `posts.youtube` moved to `_oldPosts` (the YouTube upload is left as it is). `now`: then queued for render as it is, with its old outro choice | as `view()` | 409 when not rendered, or its YouTube video is public / being posted / uploading |
+| POST | `/api/projects/{pid}/archive` (`:972`) | yes | — | `_archived = true` (hidden from the desk) | none | `{ok: true}`; 409 while any job runs, or (a rendered story) while it is public or being made public on YouTube, Instagram or Facebook, or uploading |
+| POST | `/api/projects/{pid}/remake` | yes | `{now?: bool}` | A rendered story (`stage done`) is opened again: `stage review`; `render`, `final`, `_library`, `videoId` removed; `posts.youtube`, `posts.instagram` and `posts.facebook` moved to `_oldPosts` with their `platform` (the uploads are left as they are). `now`: then queued for render as it is, with its old outro choice | as `view()` | 409 when not rendered, or it is public / being posted on any account, or uploading |
 
 ### 2.6 Files and the website
 
 | Method | Path | Auth | What it does | Errors |
 |---|---|---|---|---|
 | GET | `/files/{pid}/{rel}` (`:996`) | yes + `mine` | Serves a file inside the story folder | 404 if the path leaves the folder, is not a file, or starts with `footage/`, `render/` or `voice/` (unless it contains `/takes/`, so voice takes are served) |
-| GET | `/anchor-media/{aid}/{name}` (`:1010`) | yes | `name` is `face.jpg` (registry `identity_face`, 320 px wide), `frame.jpg` (`identity_ref`, 960 px) or `voice.mp3` (`voice_file`, first 12 s, 96 kb/s). Made once with ffmpeg into `rigvideo-data/anchors/<aid>_<name>`, then served with `Cache-Control: max-age=86400` | 404 unknown anchor, name, or no source file |
-| GET | `/{path}` (`:1023`) | **no** | SPA fallback, registered last and only if `dist/` exists: the file under `dist/` if `path` points to one, else `dist/index.html` (client-side routes). It also answers any unmatched GET, including unknown `/api/...` paths. | — |
+| GET | `/anchor-media/{aid}/{name}` (`:1010`) | `face.jpg` and `voice.mp3`: **no** (the landing page shows them); `frame.jpg`: yes | `name` is `face.jpg` (registry `identity_face`, 320 px wide), `frame.jpg` (`identity_ref`, 960 px) or `voice.mp3` (`voice_file`, first 12 s, 96 kb/s). Made once with ffmpeg into `rigvideo-data/anchors/<aid>_<name>`, then served with `Cache-Control: max-age=86400` | 404 unknown anchor, name, or no source file |
+| GET | `/{path}` | **no** | SPA fallback, registered last and only if `dist/` exists: the file under `dist/` if `path` points to one, else `dist/index.html` (client-side routes). It also answers any unmatched GET, including unknown `/api/...` paths. Cache headers (v1.1.21): `assets/*` `public, max-age=31536000, immutable` (names carry a content hash); `index.html` (also as the fallback) `no-cache`; other files `public, max-age=86400`. | — |
 
 ---
 
@@ -393,7 +443,10 @@ Stdlib only. Imported by both the API and the workers.
 | `PROJECTS` | 24 | `DATA/projects` |
 | `IST` | 25 | UTC+5:30 |
 | `WORKSPACES` | 26 | `{"dnl": {id "dnl", name "DNL", kind "dnl", picksFeed: True}}` (the only workspace, in code) |
-| `T3` | 92 | `ssh -o BatchMode=yes -o ConnectTimeout=20 -i <key> <host>`; key = env `ANCHOR_VOICE_KEY` else `~/.ssh/to_trijya3`; host = env `ANCHOR_VOICE_HOST` else `trijya-3@100.99.155.88` |
+| `T3` | — | `ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -i <key> <host>`; key = env `ANCHOR_VOICE_KEY` else `~/.ssh/to_trijya3`; host = env `ANCHOR_VOICE_HOST` else `trijya-3@100.99.155.88` |
+| `T8` | — | `ssh -o BatchMode=yes -o ConnectTimeout=15 -i <key> <host>`; key = env `RIGVIDEO_T8_KEY` else `~/.ssh/rigvideo_deploy_t8` (forced to t8's `deploy_recv.sh`); host = env `RIGVIDEO_T8_HOST` else `trijya-8@100.95.0.11` |
+| `HOLD_REFRESH_S` | — | 1200: a running `hold()` refreshes its turn every 20 min (the box gives it back after 90 min unrefreshed) |
+| `ACCOUNTS` | — | `("youtube", "instagram", "facebook")`, the order posts go in |
 
 ### 3.2 Time and ids
 
@@ -415,10 +468,12 @@ All locks are `fcntl.flock` on files in `DATA` (or the project folder), so they 
 | `search.lock` | **exclusive** | `worker.gpu_run` (`worker.py:1605`), the anchor render's GPU run. It waits for every shared holder to finish, and keeps new ones out while it runs. |
 | `voice.lock` | exclusive | `worker.step_voice` (`worker.py:431`): one voice job at a time |
 | `t3gpu.lock` | shared (writer) / exclusive (voice) | `store.gpu()` |
+| `t3turn.lock` | exclusive, briefly | `store.gpu()`: the turnstile in front of `t3gpu.lock` (3.5) |
+| `check.lock` | exclusive | `worker.step_check`: one clip check at a time |
 | `writer.lock` | exclusive | `writer.ask()`: one writer request at a time from t7 |
 
-`_lock(path, shared=False)` (`store.py:44`) is the context manager used for all of them except `t3gpu.lock` and
-`writer.lock`, which open their own files.
+`_lock(path, shared=False)` (`store.py:44`) is the context manager used for most of them; `t3gpu.lock`, `t3turn.lock`
+and `writer.lock` open their own files.
 
 ### 3.4 Project storage
 
@@ -432,17 +487,38 @@ All locks are `fcntl.flock` on files in `DATA` (or the project folder), so they 
 | `all_projects(workspace=None)` | 127 | Every `project.json` (optionally one workspace), newest `createdAt` first. Reads **without** the lock and skips a file that fails to parse (mid-write). |
 | `new_visuals()` | 139 | `{keywords, found, photos, uploads, maps, placed}`, all empty lists |
 
-### 3.5 t3 GPU switch: `gpu(use)` (`store.py:97`)
+### 3.5 t3 GPU switch: `gpu(use)`
 
 A context manager. `use` is `"writer"` or `"voice"`.
-1. Takes `DATA/t3gpu.lock`: **shared** for `writer` (several scripts side by side), **exclusive** for `voice` (waits
-   for every running script).
-2. Runs `ssh … "~/rigvideo/llm/gpu.sh <use>"` on t3 (`check=True`, timeout 900 s). That script loads the asked model
-   and unloads the other.
-3. Yields; releases the lock on exit.
+1. Opens `DATA/t3turn.lock` and `DATA/t3gpu.lock`, and enters `hold("t3")` (3.5.1).
+2. **Turnstile** (v1.1.24): takes `t3turn.lock` exclusively. A `writer` lets it go at once, then takes `t3gpu.lock`
+   **shared** (several scripts side by side). A `voice` takes `t3gpu.lock` **exclusive** (waits for the scripts already
+   running) while still holding the turnstile, then lets the turnstile go. So a waiting voice keeps scripts that arrive
+   after it out; before this a steady stream of scripts kept voices waiting ~30 min (2026-12-10).
+3. Runs `ssh … "~/rigvideo/llm/gpu.sh <use>"` on t3 (`check=True`, timeout 900 s). That script loads the asked model
+   and unloads the other. `gpu.sh writer` exits at once when `rigvideo-writer` is active and its journal since its
+   start contains "model loaded" (v1.1.25); otherwise it starts the unit and probes with one-token requests.
+4. Yields; releases the locks and gives the hold back on exit.
 
-It runs `gpu.sh` on every entry. A `CalledProcessError` or `TimeoutExpired` propagates to the caller. Callers:
-`worker.step_write` (`worker.py:213`), `app.rewrite` (`app.py:613`) and the voice step.
+A `CalledProcessError` or `TimeoutExpired` from `gpu.sh` propagates to the caller. Callers: `worker.step_write` (script
+and, in the same turn, `describe`), `worker.describe` when called alone, `worker.step_selection`, the voice step, and
+`app.rewrite`.
+
+#### 3.5.1 `hold(box)`: the t3/t8 GPU hold (v1.1.25)
+
+A context manager; `box` is `"t3"` or `"t8"`. Does nothing unless env `RIGVIDEO_BOX_HOLD == "1"`. Otherwise:
+- holder id `t7-<pid>-<6 hex>`;
+- `take`: t3 = `T3 + "~/rigvideo/llm/gpuhold.sh take <id>"`; t8 = `T8 + "gpuhold take <id>"` (t8's forced command runs
+  `~/vision/gpuhold.sh`);
+- a daemon thread repeats `take` every `HOLD_REFRESH_S` (a refresh);
+- on exit: stop the thread, `give`.
+
+Each call has a 90 s timeout and every error is ignored: an unreachable box never fails our job. Callers:
+`gpu()` (t3), `worker.step_search` and `worker.step_keyword` (t8). The box side, `hosts/shared/gpuhold.sh`, keeps one
+file per holder in `~/.rigvideo-hold/holders/`; the first `take` stops the active units listed in `gpuhold.units` (next
+to the script) and records them in `~/.rigvideo-hold/paused`; the last `give` starts exactly those again. `sweep` (the
+`rigvideo-gpuhold-sweep.timer`, every 5 min) deletes holders older than 90 min and restores when none is left.
+`status` prints holders and paused units. Log: `~/.rigvideo-hold/log`.
 
 ### 3.6 Story state helpers
 
@@ -451,7 +527,16 @@ It runs `gpu.sh` on every entry. A `CalledProcessError` or `TimeoutExpired` prop
 | `approved(q)` | 143 | Mutates: `stage = "visuals"`; VO only: `edit = {state "waiting", flow "", beats []}`; every part of the current format without a ready voice gets `{state "making", takes [], pick null}`; every part gets a `visuals` entry. The caller starts `voice` + `search`. |
 | `switched(q, fmt, why, by)` | 155 | Mutates: `format`, `formatWhy {by, text, at}`, drops `render`. If that format has no parts: `stage "script"`, `_autoApprove True`, returns `"write"`. Else runs `approved(q)` and returns `"approved"`. |
 | `text_share(p)` | 167 | VO only. Returns `(share of cuts whose kind is "post_or_document", [beat ids that are short])`. A beat is short if it has no cuts or its cuts sum to less than its length minus 0.25 s. The worker's `decide_type` keeps VO only when the share is at most 35% and no beat is short. |
-| `in_render_window(t=None)` | 176 | Env `RIGVIDEO_RENDER_WINDOW` via `store.window()` (default `00:00-07:00`, IST; live on t7 `01:00-07:00` since 2026-12-09). Start inclusive, end exclusive. A window that wraps midnight (start after end) also works. |
+| `window()` | — | Env `RIGVIDEO_RENDER_WINDOW`, default `00:00-07:00` (IST; live on t7 `01:00-07:00` since 2026-12-09) |
+| `in_window(t=None)` | — | Inside `window()`: start inclusive, end exclusive; a window that wraps midnight also works. With no `t`, false once `night_done()` (the night closed early). Every GPU step waits for it (`worker.wait_for_night`). |
+| `in_render_window(t=None)` | — | `in_window(t)` and no render hold (`render_hold()`, the `render_hold_until` file) |
+| `run_start(t=None)` | — | When tonight's run began: the window's start today, or yesterday's if before it |
+| `night_done()` | — | `DATA/night_done` exists and holds `run_start()` (ISO). Tomorrow's start differs, so the next night opens as usual. |
+| `made_tonight()` | — | `{"vertical": n, "anchor": n}`: stories whose `final` is `ready` with `builtAt >= run_start()` |
+| `kind(fmt)` | — | `"vertical"` for `vo_only`, else `"anchor"` |
+| `capped(fmt, made=None)` | — | Env `RIGVIDEO_FORMAT_CAP` (int; unset or 0 = no cap): true when `made_tonight()[kind(fmt)] >= cap` |
+| `post_to(p)` | — | The ticked accounts in `ACCOUNTS` order: defaults `{youtube: True, instagram: vo, facebook: vo}` (`vo` = format `vo_only`) overlaid by `p.postTo` |
+| `post_description(p)` | — | `p.ytSummary`, else the article's opening (lines starting `#` dropped, markdown links reduced to their text, the characters `*`, `_`, `>` and backticks removed; the first two sentences, at most 400 characters), else the headline; then a blank line and `Read the full story: <source.url>` when there is a URL |
 | `final_fp(p)` | 183 | VO only. `None` unless the format is `vo_only`, `edit.state == "ready"` with beats, and every beat's voice is ready. Otherwise the first 12 hex of SHA-1 over: per beat `[sectionId, secs, [[youtubeId, start, secs, kind, (sound)] per cut]]` plus every part's `voice.pick`. A changed value means the final video is out of date. |
 | `public(p)` | 198 | The project without keys starting `_`. If there is `_library` but no `final` (an older anchor video), builds `final` from it. Adds `final.stale = (final.fp != final_fp(p))`. |
 
@@ -515,8 +600,8 @@ strings).
 | `SAMPLING` | 11 | `temperature 1.0, top_p 0.95, top_k 64` (Gemma 4's recommended settings) |
 | `Busy` | 72 | `RuntimeError` subclass; its message is shown to the user as is |
 | `BUSY` | 76 | "The script writer's GPU is busy with other work right now. Try again in a few minutes." |
-| `FIRST_TOKEN_S` | 77 | 45: socket timeout, which covers the wait for the first token |
-| `MIN_TPS` | 77 | 6 streamed pieces per second |
+| `FIRST_TOKEN_S` | 77 | 45, or env `RIGVIDEO_WRITER_FIRST_TOKEN_S` (v1.1.12; live t7: 300): socket timeout, which covers the wait for the first token |
+| `MIN_TPS` | 77 | 6, or env `RIGVIDEO_WRITER_MIN_TPS` (v1.1.12; live t7: 0.5) streamed pieces per second |
 | `CHECK_AFTER_S` | 77 | 15: the speed is judged only after this many seconds of streaming |
 
 **`ask(system_prompt, user, json_schema, max_tokens, log=print)`** (`writer.py:80`) takes the exclusive
@@ -532,7 +617,7 @@ and the later requests looked like a busy GPU.
    - Reads the SSE stream (`data: ` lines, skipping `[DONE]`) and joins the `delta.content` pieces.
    - Once streaming has run more than `CHECK_AFTER_S` and the rate is under `MIN_TPS` pieces/s: logs
      "`<n>` tok/s, GPU busy" and raises **`Busy`**.
-   - A `TimeoutError` (no data within 45 s, at the start or between pieces): logs it and raises **`Busy`**.
+   - A `TimeoutError` (no data within `FIRST_TOKEN_S`, at the start or between pieces): logs it and raises **`Busy`**.
    - Otherwise it parses the joined text as JSON and returns it.
    - Any other error (`OSError` such as connection refused or HTTP errors, `ValueError` such as bad JSON, `KeyError`,
      `IndexError`, `TypeError`): logs "failed (…); using the fallback pool" and goes to step 3.
@@ -722,5 +807,6 @@ already in the environment (for example from the systemd unit) wins. Nothing is 
 
 ## 6. Tests
 
-The tests moved to the regression suite in `tests/` (about 250 tests and about 10 browser journeys). CI runs it on
-every pull request on GitHub's runners. What each file covers, how to run it and how to add a test: **`docs/TESTING.md`**.
+The tests moved to the regression suite in `tests/` (about 300 test functions and 16 browser journeys). CI runs it on
+every pull request on GitHub's runners. `tests/test_routes.py` holds the list of public and signed-in routes; a route
+missing from it fails the suite. What each file covers, how to run it and how to add a test: **`docs/TESTING.md`**.

@@ -1,6 +1,7 @@
 # Reference: VO-only pipeline, footage search, machines and operations
 
 > `file:line` references point at the code as of 2026-11-25; after later changes, search by the name given next to them.
+> Sections C.2, C.6 (step 7), D and E were brought up to date for **v1.1.25 (2026-12-12)**.
 
 > Part of the RIG-Video handoff. Read `docs/HANDOFF.md` first; this chapter assumes its sections 2, 4, 6, 10, 11
 > and 13 and does not repeat them. Everything here is taken from the code at the time of writing. File references are
@@ -610,7 +611,8 @@ directory). The ones that matter to RIG-Video:
 | Variable | Default | Used for |
 |---|---|---|
 | `GROQ_API_KEY`, `GROQ_API_KEY_2…7` | — | Groq fallback, rotated per call |
-| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | —, —, `local` | Local OpenAI-compatible LLM first (`app/core/groq_pool.py:40-59`) |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | —, —, `local` | Local OpenAI-compatible LLM first (`app/core/groq_pool.py`) |
+| `LLM_LOCAL_DOWN_S` | 600 | After one connection error or timeout, the local LLM is skipped for this many seconds and calls go to Groq (v1.1.25) |
 | `YOUTUBE_API_KEY` | — | YouTube Data API search |
 | `FOOTAGE_VIDEOS_PER_KEYWORD` | 5 (4 from `start_backend.sh`) | Videos per keyword, unless the keyword has `limit:N` |
 | `FOOTAGE_KEYWORDS_PER_WAVE` | 3 | Keywords searched side by side |
@@ -743,8 +745,10 @@ RIG-Video's `map_found` (`server/worker.py:528-566`) keeps videos with relevance
 YouTube id, and stores them in `visuals[<part>].found`. The checker's `fake()` reads the same `verdict`.
 
 **7. LLM routing** (`app/core/groq_pool.py`): with `LLM_BASE_URL` set, every call goes to the local server (t8
-`:11610`, model `qwen3-vl-q4`, 600 s timeout; Groq-only arguments such as `reasoning_effort` are dropped). Only a
-connection error or timeout sends that call to Groq. Groq rotates keys: a rate-limited key moves on to the next, and after all keys
+`:11610`, model `qwen3-vl-q4`; 600 s to answer, **10 s to connect, no retries** since v1.1.25; Groq-only arguments
+such as `reasoning_effort` are dropped). Only a connection error or timeout sends that call to Groq, and then the
+local server is skipped for `LLM_LOCAL_DOWN_S` (600 s) so the next calls go straight to Groq (without Groq keys the
+local server is always tried). Before v1.1.25 a dead t8 cost 600 s × 3 tries per call (the night of 2026-12-12). Groq rotates keys: a rate-limited key moves on to the next, and after all keys
 it waits out the stated retry time if that is ≤ 10 minutes.
 
 **8. Edit plan** (anchor formats ask for it): one LLM call per segment splits the script into anchor/clip beats with
@@ -797,6 +801,7 @@ the user manager, which runs at boot because linger is on (HANDOFF section 12).
 | `hosts/t7/vo_vision_serve.sh` | `~/vo_check/vo_vision_serve.sh` | (the script the unit runs) | | |
 | `hosts/t7/systemd/warp-proxy.service` | same | `/home/trijya-7/warp/wireproxy -c /home/trijya-7/warp/wireproxy.conf` | 127.0.0.1:18091 | yes |
 | `hosts/t7/systemd/actions-runner.service` | same | `~/actions-runner/run.sh` | — | yes |
+| `hosts/t7/systemd/rigvideo-tunnel.service` | same | Cloudflare Tunnel connector with `~/.config/rigvideo/tunnel.token` (the public link) | — | yes, when the token file exists |
 | `hosts/t7/requirements/{api,tools,vertical,footage}.txt` | not installed | exact `pip freeze` of the four venvs | | |
 
 **`rigvideo-api.service`**: `EnvironmentFile=~/.config/rigvideo/api.env`, `STUDIO_DATA=~/anchor-studio/rigvideo-data`,
@@ -806,8 +811,9 @@ so a restart does not kill the job processes it started. `Restart=always`, 5 s.
 
 **`vo_vision_serve.sh`**: llama.cpp `llama-server` from `~/vo_check/src/build/bin` (built at 0fb8f15 for sm_89),
 `Qwen3VL-8B-Instruct-Q8_0.gguf` + `mmproj-Qwen3VL-8B-Instruct-F16.gguf` from `~/vo_check/models`, alias `vlm`,
-`--host 100.72.225.89 --port 11620 -ngl 99 -fa on -np 1 -c 32768 -ctk q8_0 -ctv q8_0 --jinja --image-min-tokens 1024
--b 2048 -ub 512 --sleep-idle-seconds 600 --no-webui`. About 12.5 GB VRAM awake; it sleeps after 10 idle minutes and
+`--host 100.72.225.89 --port 11620 -ngl 99 -fa on -np 1 -c 49152 -ctk q8_0 -ctv q8_0 --jinja --image-min-tokens 1024
+-b 2048 -ub 512 --sleep-idle-seconds 600 --no-webui` (context 49152 since v1.1.14: a clip check sent 32,952 tokens
+to the old 32768 and looped on HTTP 400 on 2026-12-10). About 12.5 GB VRAM awake; it sleeps after 10 idle minutes and
 wakes on the next request (`/health` then answers 503 while loading). `Restart=always`, 5 s.
 
 **`warp-proxy.service`**: the paths are written for the `trijya-7` user. `Restart=always`, 5 s.
@@ -829,6 +835,9 @@ Requirements files, key pins:
 |---|---|---|
 | `hosts/t3/systemd/rigvideo-writer.service` | `~/.config/systemd/user/` | llama.cpp server for the writer |
 | `hosts/t3/gpu.sh` | `~/rigvideo/llm/gpu.sh` | Writer / voice GPU switch |
+| `hosts/shared/gpuhold.sh` | `~/rigvideo/llm/gpuhold.sh` | The per-job GPU hold (`take ID`, `give ID`, `sweep`, `status`) |
+| `hosts/t3/gpuhold.units` | `~/rigvideo/llm/gpuhold.units` | Units stopped while we hold t3: `collect-bc-process.service` |
+| `hosts/t3/systemd/rigvideo-gpuhold-sweep.{service,timer}` | `~/.config/systemd/user/` | `gpuhold.sh sweep` every 5 min (2 min after boot); enabled by `deploy.sh` |
 | `hosts/t3/setup_writer.sh` | not installed; run by hand | Rebuilds the writer toolchain |
 | `hosts/t3/setup_voice.sh` | not installed; run by hand | Rebuilds Chatterbox and ffmpeg |
 | `hosts/t3/chatterbox-requirements.txt` | not installed | Exact package list of the Chatterbox venv (torch 2.6.0+cu124, chatterbox-tts 0.1.7) |
@@ -841,7 +850,8 @@ Tailscale address. `Restart=always`, 10 s. It has an `[Install]` section, but it
 
 **`gpu.sh writer|voice`** (called from t7 over ssh, under t7's lock):
 
-- `writer`: starts the unit if it is not active, then up to 200 tries, 3 s apart, sends a one-token chat request with the API key.
+- `writer`: if the unit is active and its journal since its start contains "model loaded", exits 0 at once (v1.1.25;
+  the probe below queued behind a running script and timed out at 900 s on 2026-12-10). Otherwise it starts the unit if it is not active, then up to 200 tries, 3 s apart, sends a one-token chat request with the API key.
   It exits 0 on the first answer with `choices`. It exits 1 if the unit dies, or "not ready after 10 min".
 - `voice`: stops the unit and waits until no `llama-server … --port 8780` process remains.
 
@@ -865,6 +875,9 @@ Tailscale address. `Restart=always`, 10 s. It has an `[Install]` section, but it
 | `hosts/t8/systemd/vision-llm.service` | `~/.config/systemd/user/` | `~/vision/vision_serve.sh` | 11610 | yes |
 | `hosts/t8/vision/vision_serve.sh` | `~/vision/vision_serve.sh` | | | |
 | `hosts/t8/vision/deploy_recv.sh` | `~/vision/deploy_recv.sh` | forced command of the deploy key | | |
+| `hosts/t8/vision/nightwatch.sh` + `systemd/rigvideo-nightwatch.{service,timer}` | `~/vision/`, `~/.config/systemd/user/` | The night watch over t7 (HANDOFF section 2) | | yes |
+| `hosts/t8/vision/vision_watch.sh` + `systemd/rigvideo-vision-watch.{service,timer}` | same | Every 5 min (5 min after boot): `vision-llm` active but `/health` not `ok` twice in a row → restart; logs `~/vision/watch.log` (v1.1.25) | | yes |
+| `hosts/shared/gpuhold.sh` (shipped as `vision/gpuhold.sh`), `hosts/t8/vision/gpuhold.units`, `systemd/rigvideo-gpuhold-sweep.{service,timer}` | same | The per-job GPU hold; units `robin-main-ollama`, `robin-embed-ollama`, `collect-ollama`, `mesh-llm`; sweep every 5 min | | yes |
 
 **`vision_serve.sh`**: `~/vision/llamacpp/llama-server` (llama.cpp 0fb8f15 with its CUDA libraries, `LD_LIBRARY_PATH`
 = that folder). The weights are Ollama's Qwen3-VL 8B Q4_K_M blob and its mmproj blob (by sha256) in `~/vision/models/blobs`.
@@ -875,9 +888,12 @@ when t7's `:11620` fails. `Restart=always`, 5 s.
 
 **`deploy_recv.sh`**: the only thing the deploy key may run (`command=…,restrict` in `authorized_keys`).
 
-1. It accepts only `SSH_ORIGINAL_COMMAND` = `deploy`.
-2. It untars stdin (the repo's `hosts/t8/vision` and `hosts/t8/systemd`), rsyncs `vision/` into `~/vision/` and `systemd/` into `~/.config/systemd/user/`.
-3. Then `daemon-reload` and `enable vision-llm`. It restarts `vision-llm` only if `vision_serve.sh` changed or the unit is not active, and prints `t8 ok`.
+1. `SSH_ORIGINAL_COMMAND` = `gpuhold take|give <ID>` (ID of `[A-Za-z0-9_.-]`): runs `~/vision/gpuhold.sh` with it and
+   stops (v1.1.25, t7's `store.hold("t8")`). Anything else but `deploy` is refused.
+2. `deploy`: it untars stdin (the repo's `hosts/t8/vision`, `hosts/t8/systemd` and `hosts/shared/gpuhold.sh` as
+   `vision/gpuhold.sh`), rsyncs `vision/` into `~/vision/` and `systemd/` into `~/.config/systemd/user/`.
+3. Then `daemon-reload`, `enable vision-llm`, and `enable --now` the night watch, gpuhold sweep and vision watch
+   timers. It restarts `vision-llm` only if `vision_serve.sh` changed or the unit is not active, and prints `t8 ok`.
 
 ---
 
@@ -885,15 +901,16 @@ when t7's `:11620` fails. `Restart=always`, 5 s.
 
 The release flow is in HANDOFF section 13. This section lists each step exactly.
 
-### E.1 `.github/workflows/ci.yml` (`check`)
+### E.1 `.github/workflows/tests.yml` (`tests`, the PR gate)
 
-- Triggers: every `push` and `pull_request`. Concurrency group `check-<ref>`, cancels the older run.
-- Runs only for pushes and for PRs whose head repo is this repo; fork PRs never run on the office runner.
-- `runs-on: [self-hosted, rig-video]`, 30 min limit. Steps: checkout, `deploy/check.sh`.
+`ci.yml` no longer exists. The gate runs on **GitHub's own runners** (`ubuntu-24.04`), never on t7, with no secrets:
+`static checks` (`tests/ci.sh static`), `python tests` (pytest with a throwaway Postgres), `browser tests`
+(Playwright), plus `PR's own tests` and `tests added` on pull requests. On a pull request (`pull_request_target`) the
+workflow and the tests come from `main`. Details: `docs/TESTING.md`.
 
 ### E.2 `deploy/check.sh` (the gate)
 
-Runs in the checkout on t7. Interpreters: `API_PY` (`~/anchor-studio/rigvideo-api-venv/bin/python`), `TOOLS_PY`
+Runs in the checkout on t7, before every install (`release.yml`). The test suite is not run here; it ran on GitHub. Interpreters: `API_PY` (`~/anchor-studio/rigvideo-api-venv/bin/python`), `TOOLS_PY`
 (`~/.cache/anchor-tools/bin/python`), `NODE_BIN` (`~/.nvm/versions/node/v22.23.5/bin`); each can be overridden by env.
 Every step runs; any failure makes the final result `CHECK FAILED` and exit 1.
 
@@ -902,7 +919,6 @@ Every step runs; any failure makes the final result `CHECK FAILED` and exit 1.
 | secrets | `git ls-files` (except `deploy/check.sh` itself) searched for the shapes of real keys: Groq, OpenAI-style, Google API and OAuth tokens, GitHub tokens, Slack tokens, private key blocks, database URLs with a password, AWS keys, Hugging Face tokens (the exact patterns are in `deploy/check.sh`) |
 | python compiles | `TOOLS_PY -m py_compile` on every tracked `.py` |
 | shell syntax | `bash -n` on every tracked `.sh` |
-| server self-tests | with `RIGVIDEO_APP=<checkout>/studio-app`, in `server/`: every `test_*.py` with `API_PY`, `store.py` with `API_PY`, `worker.py selftest` with `TOOLS_PY`. Each must print a last line containing the word `ok`. |
 | site | in `web/` with Node 22: `npm ci`, `npm run build` (type-check + Vite build into `web/dist`, which `deploy.sh` needs) |
 
 ### E.3 `.github/workflows/release.yml` (`release`)
@@ -912,9 +928,12 @@ Every step runs; any failure makes the final result `CHECK FAILED` and exit 1.
 
 1. Checkout the tag (full history).
 2. **only releases of main**: `git merge-base --is-ancestor $TAG origin/main`, else fail.
-3. **check**: `deploy/check.sh`.
-4. **install**: `deploy/deploy.sh $TAG`.
-5. **roll back** (only if install failed):
+3. **only a commit that passed the tests on GitHub**: the commit's check runs from GitHub Actions must include passed
+   `static checks`, `python tests` and `browser tests`, else it fails with "has not passed on GitHub; it is not
+   installed". Publish a release only after main's checks on the merged commit are green, or re-run this workflow then.
+4. **check**: `deploy/check.sh`.
+5. **install**: `deploy/deploy.sh $TAG`.
+6. **roll back** (only if install failed):
    - read `~/.local/state/rig-video/last-good`; if it is missing or equals the tag, fail with "restore a backup by hand";
    - otherwise make a git worktree of that tag in `$RUNNER_TEMP/rollback`, run `check.sh` and `deploy.sh <last good>` there;
    - mark the run failed ("<tag> failed its health check; <prev> is live again").
@@ -927,12 +946,12 @@ Runs on t7. `VER` defaults to `git describe --tags --always --dirty`. File copie
 | # | Step | Detail |
 |---|---|---|
 | 0 | Preconditions | `web/dist` exists (else "run deploy/check.sh first", exit 2); `~/.config/anchor-studio/footage-auth` is non-empty (exit 2) |
-| 1 | Backup | `~/.local/state/rig-video/backups/<UTC time>-before-<VER>.tgz` of the current t7 code: `rigvideo/{server,dist,VERSION}`, `studio-app/pipeline`, `registry.json`, `lt_remotion/src`, `vertical/*.py`, the footage backend `app/`, `start_backend.sh` and `ytdlp_node.sh` paths under `social_verifier/`, `vo_check/vo_vision_serve.sh`, and the three unit files. Missing paths are ignored. Only the newest 20 are kept. |
-| 2 | t3 | Over ssh with `~/.ssh/to_trijya3`: `hosts/t3/gpu.sh` → `~/rigvideo/llm/gpu.sh`; `hosts/t3/systemd/` → `~/.config/systemd/user/`; `chatterbox_takes.py` → `~/anchor-studio/voice_lab/`; `systemctl --user daemon-reload`. Nothing is restarted. |
-| 3 | t8 | `tar` of `hosts/t8/{vision,systemd}` piped to `ssh -i ~/.ssh/rigvideo_deploy_t8 trijya-8@100.95.0.11 deploy` (D.3) |
+| 1 | Backup | `~/.local/state/rig-video/backups/<UTC time>-before-<VER>.tgz` of the current t7 code: `rigvideo/{server,dist,VERSION}`, `studio-app/pipeline`, `registry.json`, `lt_remotion/src`, `vertical/*.py`, the footage backend `app/`, `start_backend.sh` and `ytdlp_node.sh` paths under `social_verifier/`, `vo_check/vo_vision_serve.sh`, and the four unit files (api, vo-vision, warp-proxy, tunnel). Missing paths are ignored. Only the newest 20 are kept. |
+| 2 | t3 | Over ssh with `~/.ssh/to_trijya3`: `hosts/t3/gpu.sh`, `hosts/shared/gpuhold.sh` and `hosts/t3/gpuhold.units` → `~/rigvideo/llm/`; `hosts/t3/systemd/` → `~/.config/systemd/user/`; `chatterbox_takes.py` → `~/anchor-studio/voice_lab/`; `daemon-reload` and `enable --now rigvideo-gpuhold-sweep.timer`. Nothing else is restarted. |
+| 3 | t8 | `tar` of `hosts/t8/{vision,systemd}` plus `hosts/shared/gpuhold.sh` (as `vision/gpuhold.sh`) piped to `ssh -i ~/.ssh/rigvideo_deploy_t8 trijya-8@100.95.0.11 deploy` (D.3) |
 | 4 | t7 files | `server/` → `~/anchor-studio/rigvideo/server/`; `web/dist/` → `rigvideo/dist/` (with delete); `studio-app/` → `~/anchor-studio/studio-app/`; `vertical/` → `~/anchor-studio/vertical/`; `footage/backend/` → `repos/social_verifier/backend/` and `footage/ytdlp_node.sh` → `repos/social_verifier/` (their changes are kept as `FOOT`); `hosts/t7/vo_vision_serve.sh` → `~/vo_check/` (changes kept as `VIS`); `hosts/t7/systemd/` → `~/.config/systemd/user/`; `VER` → `rigvideo/VERSION` |
-| 5 | Units | `daemon-reload`; `enable warp-proxy vo-vision rigvideo-api actions-runner` (retried without the runner if that fails); start `warp-proxy` if inactive; restart `vo-vision` if its script changed, else start it if inactive |
-| 6 | Footage backend | If `FOOT` changed and `:8787/api/health` answers, run `start_backend.sh` again (a failure only logs; the worker starts it when needed) |
+| 5 | Units | `daemon-reload`; `enable warp-proxy vo-vision rigvideo-api actions-runner` (retried without the runner if that fails); if `~/.config/rigvideo/tunnel.token` is non-empty, enable `rigvideo-tunnel` and start it if inactive; start `warp-proxy` if inactive; restart `vo-vision` if its script changed, else start it if inactive |
+| 6 | Footage backend | If `FOOT` changed: stop the running backend (`pkill` on its uvicorn command line). The worker starts it on the next search (a backend started from the Actions job would die with the job, 2026-11-25). |
 | 7 | API | `systemctl --user restart rigvideo-api` (running jobs survive, `KillMode=process`) |
 | 8 | Health | Up to 30 tries, 2 s apart: `http://100.72.225.89:8770/api/health` must contain `"version":"<VER>"` and `"monitor":true`. On success: write `VER` to `~/.local/state/rig-video/last-good`, print "release … is live", run `ops/doctor.py` (its failure is only reported), exit 0. Otherwise: print the last 15 journal lines, exit 1. |
 
@@ -944,7 +963,7 @@ files, the t3 writer's enablement. Files removed from the repo stay on the machi
 The workflow runs `python3 ops/doctor.py` on the same runner at cron `0 2 * * *` (07:30 IST) and `0 18 * * *`
 (23:30 IST), or by hand (*Run workflow*). 5 min limit.
 
-`ops/doctor.py` (69 lines) prints one line per check (`OK`, `FAIL` or `WARN`), then `READY` or `NOT READY: …`, and
+`ops/doctor.py` (85 lines) prints one line per check (`OK`, `FAIL` or `WARN`), then `READY` or `NOT READY: …`, and
 exits 1 on any failure:
 
 | Check | Pass when |
@@ -952,12 +971,15 @@ exits 1 on any failure:
 | `t7 rigvideo-api`, `warp-proxy`, `vo-vision`, `actions-runner` | `is-enabled` = `enabled` **and** `is-active` = `active` |
 | API answers | `GET http://100.72.225.89:8770/api/health` = 200 (prints the version) |
 | API job loop alive | its JSON has `monitor` true |
+| public link rigtvnews.rig360media.com | only if `tunnel.token` exists: `rigvideo-tunnel` enabled and `https://rigtvnews.rig360media.com/api/health` = 200 (15 s) |
 | daily auto-start on | `~/.config/rigvideo/api.env` has `RIGVIDEO_DAILY_AUTO=1` |
 | YouTube via WARP | `curl -x socks5h://127.0.0.1:18091 https://www.youtube.com/generate_204` = 204 (8 s) |
 | t7 clip-checker model :11620 | `/health` = 200 or 503 (asleep or loading) |
 | t8 vision model :11610 | `/health` = 200 or 503 |
 | t3 writer + voice box reachable | over ssh (`~/.ssh/to_trijya3`, 10 s connect): `~/rigvideo/llm/gpu.sh` and the Chatterbox venv's python are executable |
+| render asset `<path>` | each of `anchor_registry/voices`, `anchor_registry/videos`, `anchor_registry/qc_refs`, `bg_options`, `DNL Outro.mp4`, `lt_remotion/node_modules` under `~/anchor-studio/studio-app` exists and is not empty |
 | t7 data disk free | more than 40 GB free where `STUDIO_DATA` lives |
+| 9:16 converter onnxruntime-gpu 1.23.2 | the vertical venv's `onnxruntime.__version__` is exactly `1.23.2` (1.32 needs CUDA 13 and silently ran on the CPU) |
 | t7 GPU | `nvidia-smi` answers (warning only; prints temperature and memory) |
 
 ### E.6 `config/env.example.md`

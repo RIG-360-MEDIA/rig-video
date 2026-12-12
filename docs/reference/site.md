@@ -1,6 +1,7 @@
 # Reference: the website (`web/`)
 
-> `file:line` references point at the code as of 2026-11-25; after later changes, search by the name given next to them.
+> Brought up to date for **v1.1.25 (2026-12-12)**. `file:line` references are from 2026-11-25 and have drifted; search
+> by the name given next to them. Parts added since then are referenced by name only.
 
 > This chapter is the reference for the site editors use. It assumes you have read
 > [section 7, The website](../HANDOFF.md#7-the-website-what-editors-use) of the handoff, which lists the pages and
@@ -85,7 +86,12 @@ RIGVIDEO_API=http://<host>:<port> npm run dev        # proxies to another API in
 3. The API serves it (`server/app.py:26`, `:1023-1027`): `DIST = server/../dist`. A catch-all `GET /{path}` returns the
    file if it exists inside `dist/`, otherwise `index.html`, so client-side routes survive a reload. The catch-all
    is registered only if `dist/` exists when the API starts.
-4. Same origin as the API, so no CORS. URL: http://100.72.225.89:8770 (Tailscale only).
+4. Same origin as the API, so no CORS. URLs: http://100.72.225.89:8770 (Tailscale only; use it in the office) and
+   https://rigtvnews.rig360media.com (Cloudflare Tunnel).
+5. **Caching and compression** (v1.1.21): the built code in `assets/` (file names carry a content hash) is served with
+   `Cache-Control: public, max-age=31536000, immutable`; `index.html` (and every client-side route, which returns it)
+   with `no-cache`, so a release shows on the next load; other files `max-age=86400`. `.js/.css/.html/.svg/.json` and all
+   `/api/*` JSON are gzipped (`ApiGzip` in `server/app.py`); `/files/*` never (video must stay seekable).
 
 ---
 
@@ -133,7 +139,7 @@ Script, Visuals and Review does not re-animate the whole page; `StoryFrame` anim
   A step is clickable once the story's stage has reached it; unreached steps explain why in a tooltip.
   At stage `render` or `done`, steps say "Read-only while it renders".
 - "Saved hh:mm" from `updatedAt` (IST).
-- **Lock strip** at stage `render`/`done`: "In the render queue (Starts at 00:00 IST)…" or "Rendered. Post it from this
+- **Lock strip** at stage `render`/`done`: "In the render queue (Starts at <window start> IST)…" or "Rendered. Post it from this
   page…".
 - `/story/<id>` with no step goes to the step matching the stage (a rendered story: `render`, the finished video with Post, Remake and Discard; also for 9:16). An unknown or archived id goes to `/desk`.
 
@@ -161,6 +167,8 @@ Components read it with `useStore(selector)` (`store.ts:43-51`). There is no Red
 | `formats` | Formats this server can make; before the first load `["anchor_vo","anchor_only"]` | `/api/desk` |
 | `jobs` | Story id → its one visible job: `{kind: write\|search\|voice\|check, progress 0..1, note, failed?, parts?}` | `/api/desk` |
 | `toasts` | Notices at the bottom of the screen | local |
+| `nightWindow` | The night window, e.g. `"01:00-07:00"` (`RIGVIDEO_RENDER_WINDOW`); `nightWindow()` / `nightStart()` format it for on-screen text | `/api/desk` (default `"01:00-07:00"` before the first load) |
+| `accounts` | Connected accounts: `youtube`, plus `instagram` / `facebook` when their keys are on t7 | `/api/desk` (default `["youtube"]`) |
 
 `jobs` holds at most one job per story. The server (`server/app.py:206-213`, `job_view`) picks the first of write,
 search, check, then voice only if voice failed. Voice progress is read from each section's `voice.state` instead.
@@ -182,13 +190,19 @@ search, check, then voice only if voice failed. Voice progress is read from each
 
 | When | Call | What happens |
 |---|---|---|
-| App start (`boot`, `store.ts:199-211`) | `GET /api/desk` | Ok: `apply()`, start polling. Fail (incl. 401): `ready = true, signedIn = false`. |
+| App start (`boot`) | `GET /api/desk` | Ok: `apply()`, the next poll in 3 s (not a second fetch at once, v1.1.22). Fail (incl. 401): `ready = true, signedIn = false`. The landing page `/` renders before this answers (`App.tsx` shows the loading bar only on other paths); its sign-in button fades in once `ready`. |
 | Every **3 s** while signed in **and the tab is visible** (`poll`, `store.ts:190-196`) | `GET /api/desk` | `apply()`. Errors are ignored; the next tick retries. |
 | Tab becomes visible again (`store.ts:197`) | `GET /api/desk` | Immediate poll. |
 | After render, post, switch, cancel, move-up, post-all, hide pick | `GET /api/desk` | Immediate poll so the queue updates at once. |
 
 `apply(desk)` (`store.ts:170-187`):
 - replaces every field above with the server's copy;
+- **slim stories** (v1.1.17): the desk sends finished stories (`stage done`) without `visuals`, `edit`, `anchorEdit` and
+  `source.text`, marked `slim: true`. `keepWhole()` keeps a whole copy loaded earlier (its footage and edit no longer
+  change); a slim story never loaded gets `visuals: {}` so lists never trip over it. `loadStory(id)` fetches
+  `GET /api/projects/<id>` (once at a time per story) and `useWhole(id)` calls it for a slim story and returns false until
+  it is whole. `StoryFrame` shows "Opening the story…" until then; the Desk's Just finished player and the Library player
+  use it too;
 - **projects with unsaved local edits are merged** with `overlay()` instead of replaced (4.4);
 - shows each **failed job** once as a red toast (keyed on id + kind + note);
 - `notifyRendered`: after the first load, each new library item shows a toast "Rendered: headline" and, if the
@@ -251,13 +265,16 @@ A section whose text or kind differs from the server's is shown as voice "making
 | `addMap(id, sid, {src, title})` | Map maker | appends the returned item | `POST /api/projects/<id>/maps` (multipart `sid, title, file=map.jpg`) |
 | `findPlaces({q} or {text})` | Map maker | | `GET /api/places?q=…` or `?text=…` (errors → empty list) |
 | `sendToRender(id, {outro})` | Review Render | | flush, `POST /api/projects/<id>/render {outro}`, poll |
-| `queueRender(id)` | Visuals/VoEdit Continue | toast "Queued for tonight's render (00:00–07:00 IST)" | = `sendToRender` with `outro = defaults.outro` (false for VO) |
+| `queueRender(id)` | Visuals/VoEdit Continue | toast "Queued for tonight's render (<window> IST)" | = `sendToRender` with `outro = defaults.outro` (false for VO) |
 | `cancelRender(id)` | Desk queue | | `POST /api/projects/<id>/cancel`, poll |
 | `moveUp(id)` | Desk queue | | `POST /api/projects/<id>/moveup`, poll |
 | `remakeFinal(id)` | Review Post card | final "building · Starting" | `POST /api/projects/<id>/final` |
-| `postDefaults(id)` | Post dialog | | `GET /api/projects/<id>/post` → `{platforms, title, description}` |
-| `postVideo(id, platform, title, description)` | Post dialog | `posts.youtube = {state: posting}` | `POST /api/projects/<id>/post {platform, title, description}`, poll |
-| `postAll(ids)` | Desk Ready to post | | `POST /api/post-all {ids}` → `{posted, skipped}`; toast counts; poll |
+| `postDefaults(id)` | Post card (`usePostText`) when there is no saved text | | `GET /api/projects/<id>/post` → `{platforms, title, description}` |
+| `savePostText(id, title, description)` | Post card title/description, 800 ms after typing stops | | `PUT /api/projects/<id>/post {title, description}`; resolves `""` or the error text (shown as "Saving…" / "Saved" / the error) |
+| `setTick(id, account, on)` | Post card tick boxes | `postTo` with every account's current tick, this one changed | `PUT /api/projects/<id>/post-to {<account>: on}`, poll |
+| `postTicked(id, title, description)` | Post dialog **Post to …** | | `POST /api/projects/<id>/post {platform: "all", title, description}`, poll |
+| `postVideo(id, platform, title, description)` | **Post to Instagram/Facebook again** (one account) | `posts[platform] = {state: posting}` | `POST /api/projects/<id>/post {platform, title, description}`, poll |
+| `postAll(ids)` | Desk Ready to post | | `POST /api/post-all {ids}` → `{posted, skipped}`; toast "Posting n videos to their ticked accounts"; poll |
 | `switchFormat(id, "vo_only"\|"anchor_vo")` | FormatSwitch | | flush, `POST /api/projects/<id>/switch {format}`, poll |
 | `remakeStory(id, now)` | Render page / Review / Desk ready-to-post "Remake" | the returned project; resolves true on success | `POST /api/projects/<id>/remake` |
 | `archiveProject(id)` | Desk delete, "Discard" of a rendered video | removes it from `order` when the call succeeds | `POST /api/projects/<id>/archive` |
@@ -284,7 +301,9 @@ Media URLs come ready-made from the server: `/files/<projectId>/<path>` for a st
 | `mediaOf(p, sid, placed)` | Resolves a placed item to `{kind, src, poster, label, code}`; uses the treated clip when `useTreated` |
 | `frameCode(roll, frame)` | `R02·F05` style codes |
 | `voiceProgress(p)` | `{done, total, busy}` over sections that have a voice |
-| `awaitingPost(p)` | Stage `done`, final ready and not stale, YouTube not posted/posting/uploading |
+| `ticked(p, k)` | `p.postTo[k]`, else the default (YouTube always; Instagram and Facebook for VO only) |
+| `targetsOf(p)` | Ticked and connected (`state.accounts`), in `ACCOUNT_ORDER` (YouTube, Instagram, Facebook) |
+| `awaitingPost(p)` | Stage `done`, final ready and not stale, some target not `posted` yet, and none `posting`/`uploading` |
 | `toast(text, tone)` | Shows a notice for 3.6 s |
 
 Exported but unused by any page: `setStage`, `continueToReview`, `setHeadline`, `posterOf`, `getState`.
@@ -337,15 +356,18 @@ The server sends exactly these shapes; `project.json` keys that start with `_` a
 | `edit?` | `StoryEdit` (VO only) |
 | `final?` | `FinalVideo` |
 | `formatWhy?` | `{by: auto\|editor, text, at, decided?}`: why the story has its format |
-| `posts?` | `{youtube?: Post}` |
+| `posts?` | `{youtube?, instagram?, facebook?: Post}` |
+| `postText?` | The Post card's title and description `{title, description, by?, at?}` (v1.1.18) |
+| `postTo?` | Ticked accounts `Record<Account, boolean>`; the API always fills it with the defaults applied (v1.1.23) |
+| `slim?` | True on a finished story as the desk sends it (no `visuals`, `edit`, `anchorEdit`, `source.text`) |
 
 ### Final video and posting
 
 | Type | Fields |
 |---|---|
 | `FinalVideo` | `state` (`building`, `ready`, `failed`), `progress`, `note`, `stale` (the edit or a voice changed since; a new one is coming), `video`, `poster`, `seconds`, `cuts` (shots), `low` (shots taken from the 480p copy because YouTube refused full quality), `whole`, `builtAt` |
-| `Platform` | `youtube` only |
-| `Post` | `state` (`uploading` → `awaiting` (unlisted) → `posting` → `posted` (public), or `failed`), `title`, `description`, `videoId`, `url`, `error`, `postedAt`, `at`, `autoAt` (anchor-only: goes public by itself at this time), `auto` (it did) |
+| `Platform` (= `Account`) | `youtube`, `instagram`, `facebook` |
+| `Post` | YouTube: `state` (`uploading` → `awaiting` (unlisted) → `posting` → `posted` (public), or `failed`). Instagram / Facebook: `posting` → `posted` or `failed`. Fields: `title`, `description`, `videoId`, `url`, `error`, `postedAt`, `at`, `autoAt` (anchor-only: goes public by itself at this time), `auto` (it did) |
 
 ### The VO edit
 
@@ -376,7 +398,7 @@ The server sends exactly these shapes; `project.json` keys that start with `_` a
 
 | Type | Fields |
 |---|---|
-| `RenderJob` | `projectId`, `state` (`queued`, `rendering`, `assembling`, `held`, `done`, `failed`), `queuePosition` (0 = on the machine), `waitNote` ("Starts at 00:00 IST" outside the window), `percent`, `etaIso`, `heldReason` |
+| `RenderJob` | `projectId`, `state` (`queued`, `rendering`, `assembling`, `held`, `done`, `failed`), `queuePosition` (0 = on the machine), `waitNote` ("Starts at <window start> IST" outside the window; "Renders are on hold tonight…" during a hold), `percent`, `etaIso`, `heldReason` |
 | `LibraryItem` | `id` (server uses `lib-<projectId>`), `projectId`, `headline`, `anchorId`, `madeAt`, `seconds`, `video`, `poster`, `origin` (`studio` or `daily`) |
 
 Store-only types (`store.ts:10-12`): `Defaults {format, length, captions, aiLabel, outro}`, `Toast`, `Job`.
@@ -443,7 +465,7 @@ render queue, needs you, just finished.
 - **Add your own** (2026-11-28): a dialog with a link or the article text, or a PDF/Word/text file →
   `addOwnPick` → `POST /api/picks` (`/api/picks/file`).
   - The pick shows for everyone on the desk as a card tagged **Yours**, with "Added by …".
-  - It waits on the desk, saying "Starts with the daily run at 00:00 IST", and starts with the next run (added by day:
+  - It waits on the desk (toast "Added to the picks. It starts with the daily run at <window start> IST."), and starts with the next run (added by day:
     tomorrow's). Added at night once tonight's run has started, it starts at once and opens its Script page.
   - Either way it runs the daily pipeline at night: 1-minute VO only, the script approved by itself, voice, footage, the
     clip check, then its render, with no editor stop. The editor posts it.
@@ -456,9 +478,10 @@ estimated length / target, last edit time, up to 4 thumbnails (VO: first cuts' p
 `archiveProject` (a soft delete; the server refuses with 409 while a job runs).
 
 **Ready to post** (only when some story passes `awaitingPost`): list linking to Review, with "post failed" marks.
-**Post all (n)** → dialog listing them → **Post all to YouTube** → `postAll(ids)`.
+**Post all (n)** → dialog listing them ("Each becomes public on the accounts ticked on its Post card…") → **Post all**
+→ `postAll(ids)`.
 
-**Render queue**: empty → "Nothing queued. Renders run 00:00–07:00 IST." Otherwise row 1 has a progress ring, the
+**Render queue**: empty → "Nothing queued. Renders run <window> IST." (the window from `nightWindow()`) Otherwise row 1 has a progress ring, the
 others "#n". Line 2: `waitNote`, else "putting it together" (assembling), "done ~hh:mm IST" (`etaIso`), or
 "waits for n jobs". **Move up** (caret) shows from the third row on → `moveUp`. **Cancel** shows on `queued` rows →
 `cancelRender` (the story goes back to Review).
@@ -616,11 +639,22 @@ Anchor formats also get the on-screen graphics editor (same as Script).
     queued, or "made in the night render after you press Continue";
   - `low > 0`: warning and **Try full quality again** → `remakeFinal`;
   - VO checks (voices, edit checked, beats filled);
-  - accounts: YouTube with its post state (public, unlisted awaiting approval with the auto-publish time, uploading,
-    posting, failed + error) and an **Open** link; Instagram, Facebook and X are listed as "Not connected yet" (static);
-  - **Post** / **Post again** / **Posted** / "Waiting for the final video". Post opens the **Post dialog**: loads the
-    title and description (the saved ones, else `postDefaults`), title up to 100 chars, description → **Post to
-    YouTube** → `postVideo`, toast.
+  - **Title and description** (`PostText`, v1.1.18/v1.1.20): the editor's saved `postText`, else the YouTube post's
+    text, else `postDefaults`. Title (100 chars) and a description box that grows to its text (`field-sizing:
+    content`). Typing saves by itself 800 ms after the last key (`savePostText`); the status reads "Saving…", "Saved",
+    the error, or "Used on every account". Once the video is public on YouTube the text is shown read-only ("Posted
+    with this text");
+  - **Accounts** ("Tick where it goes", v1.1.23): a row per account with a tick box (`Tick` → `setTick`; disabled once
+    the video is `posted`/`posting` there). YouTube shows its post state (public, unlisted awaiting approval with the
+    auto-publish time or "Not ticked: it stays unlisted", uploading, posting, failed + error) and an **Open** link.
+    Instagram (`@democracynewslive`, "a Reel") and Facebook ("Democracy News Live Page", "a Page post") rows
+    (`SocialRow`) appear when connected: public + **Open**, "Posting…", the error + **Post to … again** (`postVideo` for
+    that one account), "Not ticked", or "Goes up as … right after YouTube / when you press Post". Accounts not connected,
+    and X always, are listed as "Not connected yet";
+  - the button: "Waiting for the final video", "Tick an account to post", **Posted** (every target done), "Posting…",
+    **Post again** (a target failed), else **Post to YouTube** / **Post to n accounts**. It opens the **Post dialog**,
+    which lists what each ticked account will do, shows the text read-only ("To change the text, edit it on the Post
+    card first") → **Post to YouTube, Instagram, …** → `postTicked`, toast.
 - **Anchor / Voice** box with **Change** (anchor picker, as on Script).
 - **Extras** (anchor formats): **DNL outro** switch; it changes the preview and is sent with Render. It starts from the
   user's default. Captions and the AI label exist in the player but are forced off here (`Review.tsx:23`).
@@ -766,15 +800,15 @@ which is separate from the app tokens.
 6. **Edits made right as a check finishes.** The editor's VO cuts survive a poll only while both the local and server
    edit are `ready` (`store.ts:124`). A new check replaces the beats.
 7. **Queue badge wording.** `QueueBadge` says "Rendering" for `queue[0]` even when it is only queued and waiting for
-   the 00:00 window (`shell.tsx:57-73`). The Desk's queue panel shows the `waitNote` correctly.
+   the night window (`shell.tsx:57-73`). The Desk's queue panel shows the `waitNote` correctly.
 8. **Move up** is offered only from the third queue row (`Desk.tsx:312`); the server only reorders queued jobs.
 9. **Render time estimates disagree.** The composer uses 23 min per minute of video (`Desk.tsx:13`), Review uses
    0.23 min per second, about 14 min per minute (`Review.tsx:13`). Review's "Ready at" ignores the render window.
    Both are rough browser guesses; the queue's `etaIso` comes from the server.
-10. **Landing anchors are empty when signed out.** The anchor strip reads `state.anchors`, which only `/api/desk`
-    fills, and that needs a session. Signed-out visitors see an empty strip.
-11. **Sign-up is a stub** (SignIn shows a message). Invite (Settings) is disabled. Instagram/Facebook/X are static
-    labels.
+10. **Landing anchors for signed-out visitors** come from the public `GET /api/anchors` (v1.0.3), not from
+    `state.anchors` (that needs a session). Their face and voice sample are public too; `frame.jpg` is not.
+11. **Sign-up is a stub** (SignIn shows a message). Invite (Settings) is disabled. X on the Post card is a static
+    "Not connected yet" label; Instagram and Facebook are real when connected on t7.
 12. **Browser notifications** for finished renders only fire if permission was already granted; nothing asks for it.
 13. **Script's format control** checks `p.versions`, while the Desk and Settings check `state.formats`.
 14. **"Delete" is archive.** `/archive` sets `_archived` on the server; the story is hidden, not removed. The server
@@ -783,5 +817,8 @@ which is separate from the app tokens.
     they read IST whatever the browser's zone.
 16. **React StrictMode** is on (`main.tsx`): in dev, effects run twice. `boot()` only returns early once `ready` is
     true, so in dev the first `/api/desk` load can run twice.
+17. **A slim story has no footage or edit.** Code that reads `visuals`, `edit` or `source.text` of a finished story must
+    go through `useWhole(id)` first (as `StoryFrame`, the Desk's Just finished player and the Library player do).
+18. **Post text and ticks save on their own routes**, not through the debounced `PUT /api/projects/<id>`.
 19. **The SPA fallback** route is registered only if `dist/` exists when the API process starts
     (`server/app.py:1023`).

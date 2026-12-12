@@ -1,6 +1,7 @@
 # Reference: `server/worker.py` (the machine jobs)
 
-> `file:line` references point at the code as of 2026-11-25; after later changes, search by the name given next to them.
+> Brought up to date for **v1.1.25 (2026-12-12)**. `file:line` references are from 2026-11-25 and have drifted; search
+> by the name given next to them. Parts added since then are referenced by name only.
 
 > Part of the RIG-Video handoff. Read [`docs/HANDOFF.md`](../HANDOFF.md) first. This chapter assumes its sections
 > **4. The life of one story**, **5. How an anchor video is rendered**, **6. How a voice-over (VO only) video is made**
@@ -236,7 +237,9 @@ when the process exits, so a crashed job never leaves a lock behind.
 | `search.lock` | **shared** | `step_search` (1006), `step_keyword` (1053), `step_cut` (1080), `step_check` (1363), `step_final` (1460) | Many of these can run side by side |
 | `search.lock` | **exclusive** | `gpu_run` (1605), the anchor GPU run | The GPU hold stops the footage backend and other GPU users; a render waits until every search, check, cut and final has let go, and they wait for it |
 | `voice.lock` | exclusive | `step_voice` (431), whole job | One voice job at a time across all stories |
-| `t3gpu.lock` | shared for `writer`, exclusive for `voice` | `store.gpu("writer")` in `step_write` (213) and `step_selection` (1548); `store.gpu("voice")` in `make_takes` (408) | t3's GPU holds one model at a time. Entering runs `~/rigvideo/llm/gpu.sh writer|voice` on t3 over ssh (timeout 900 s), which loads that model and unloads the other |
+| `t3gpu.lock` | shared for `writer`, exclusive for `voice` | `store.gpu("writer")` in `step_write`, `describe` and `step_selection`; `store.gpu("voice")` in the voice step (and after evening picks, to unload the writer) | t3's GPU holds one model at a time. Entering runs `~/rigvideo/llm/gpu.sh writer` (or `voice`) on t3 over ssh (timeout 900 s), which loads that model and unloads the other |
+| `t3turn.lock` | exclusive, briefly | `store.gpu()` (v1.1.24) | Turnstile: a waiting voice holds it, so scripts that arrive after it wait (api.md 3.5) |
+| `check.lock` | exclusive | `step_check` | One clip check at a time (the vision model answers one request at a time) |
 | `writer.lock` | exclusive | `writer.ask` (writer.py:85) | One request to the writer from t7 at a time |
 
 Notes:
@@ -244,6 +247,10 @@ Notes:
   `search.lock`; `step_check` and `step_final` do the same ("Waiting its turn").
 - `gpu_run` sets `render.note = "Waiting for a footage search to finish"` before the exclusive lock, and clears it once held.
 - The VO render (`render_vo` → `step_final`) takes `search.lock` **shared**, not exclusive; it does not hold the GPU.
+
+**GPU holds on other boxes** (v1.1.25, not locks on t7): `store.gpu` also enters `store.hold("t3")`, and `step_search`
+/ `step_keyword` enter `store.hold("t8")` for their whole run. With `RIGVIDEO_BOX_HOLD=1` these stop the other teams'
+GPU services on that box while we work there (api.md 3.5.1, HANDOFF section 2).
 
 ---
 
@@ -257,6 +264,8 @@ Entry `step_write` (line 207) → `_write` (228) → `_write_vo` (298) for VO on
 - Each try: `with store.gpu("writer"): _write(store.read(id))`.
 - On `writer.Busy`: log, set note "The script writer is busy; trying again in a few minutes", sleep 180 s. After the
   last try, `Busy` is raised and `main` shows its text.
+- In the same `store.gpu("writer")` turn, after `_write`, if the story has no `ytSummary` yet: `describe(p, locked=True)`
+  (5.5). Before v1.1.24 the description was written at upload, which held t3 at night.
 - After a successful write with `_autoApprove`: pop `_autoApprove`, call `store.approved(q)` (stage → `visuals`, voices
   set to `making`, empty `visuals` per part, VO only: `edit = {state: waiting}`), then `start_job(voice)` and
   `start_job(search)`.
@@ -301,6 +310,20 @@ Entry `step_write` (line 207) → `_write` (228) → `_write_vo` (298) for VO on
   - `headline` as above.
   - `_vo = {picturedDate (writer.vo_pictured_date), eventFilmed, supportedSeconds, eventSearch (≤80)}`.
   - `_checks`.
+
+---
+
+### 5.5 The video description: `describe(p, locked=False)` (v1.1.10)
+
+- Prompt `DESCRIBE`: 2 or 3 plain sentences (40–60 words) on what happened, where, who is involved and why it matters,
+  only facts from the article; no hype, hashtags, emojis, nor any mention of a video, anchor, voice or AI. The answer is
+  JSON `{"summary": ...}` (schema enforced; the prompt has no example value since v1.1.13, because with one the model
+  returned `"..."` for 4 of 6 videos).
+- Input: `HEADLINE: …` and the first 8000 characters of the article; `max_tokens` 400; `writer.ask`, under
+  `store.gpu("writer")` unless `locked` (the caller holds t3 already).
+- The summary (spaces squeezed, cut to 600 characters) is saved as `ytSummary` only if it has at least `MIN_SUMMARY`
+  (20) characters. A shorter answer or any exception is logged ("description: …; using the article's opening") and the
+  story keeps no `ytSummary`; `store.post_description` then uses the article's opening.
 
 ---
 
@@ -385,8 +408,12 @@ writer uses it (section 5.3).
 
 ## 7. Job: search
 
-Entry `step_search` (line 1003). Note "Waiting its turn …", then holds **`search.lock` shared** and a one-thread
-executor named `checks`.
+Entry `step_search` (line 1003). Note "Waiting its turn …", then holds **`search.lock` shared**, the **t8 GPU hold**
+(`store.hold("t8")`, v1.1.25) and a one-thread executor named `checks`. `step_keyword` holds the same lock and hold.
+
+The footage backend's language model is t8's `vision-llm`; since v1.1.25 the backend gives up connecting after 10 s
+with no retries and then skips t8 for `LLM_LOCAL_DOWN_S` (600 s), sending those calls to Groq
+(`footage/backend/app/core/groq_pool.py`).
 
 ### 7.1 Footage backend client
 
@@ -619,7 +646,11 @@ One story object:
 
 ### 10.6 `recheck_changed(p)` (line 1397)
 
-Called at the end of every voice job. VO only, edit ready: beats whose `beat_secs` now differs from the edit's
+Called at the end of every voice job.
+
+- **Anchor + VO** (v1.1.24): if the story has an `anchorEdit`, `queue_daily(id, True)`: a daily story whose check
+  finished before its voices is queued for render now (on 2026-12-10 three stories waited all night for this).
+- **VO only**, edit ready: beats whose `beat_secs` now differs from the edit's
 `secs` by more than 0.5 s are checked again (`start_job(check, *beats)`). The final video's rebuild on a changed pick
 follows from `store.final_fp` (section 12).
 
@@ -631,7 +662,9 @@ follows from `store.final_fp` (section 12).
 
 - `store.text_share(p)` → (share of cuts whose `kind` is `post_or_document`, beats with no cuts or cuts shorter than
   the beat by more than 0.25 s).
-- **Keep VO only** if share ≤ 0.35 and no beat is short: `formatWhy.text = "Daily run: N% of the shots are text: no anchor."`, `decided = true`.
+- `full = store.capped("vo_only")` (v1.1.11): tonight's 9:16 videos have reached `RIGVIDEO_FORMAT_CAP`.
+- **Keep VO only** if share ≤ 0.35, no beat is short and not `full`: `formatWhy.text = "Daily run: N% of the shots are text: no anchor."`, `decided = true`.
+- If only `full` stops it, the reason is "Daily run: tonight's 9:16 target is reached: given an anchor.".
 - **Else** `store.switched(q, "anchor_vo", why, "auto")`: format → `anchor_vo`, `formatWhy = {by: auto, text, at}`,
   `render` removed. If there is no `anchor_vo` script yet: `stage = script`, `_autoApprove = true`, and
   `start_job(write)`. Otherwise `store.approved(q)` and `start_job(voice)` + `start_job(search)`.
@@ -759,10 +792,14 @@ The rendered `<a>.mp4`, each `render/<a>/` folder and `appearances.json` are cop
 
 ## 14. Job: post
 
-`step_post(p, platform, upload_only)` (line 1497).
+`step_post(p, platform, upload_only)`. Started as `worker.py post <pid> <platform> [upload]`; `platform` is `youtube`,
+`instagram`, `facebook` or `social`.
 
-Checks first:
-- platform ≠ `youtube` → `Say("Only YouTube is connected so far.")`.
+- `instagram` / `facebook` → `step_instagram` / `step_facebook` (14.2, 14.3) and return.
+- `social` → `post_social(p)` (14.1) and return: Post with YouTube unticked or already public.
+- anything else but `youtube` → `Say("That account is not connected yet.")`.
+
+YouTube, checks first:
 - `store.public(p).final` not `ready` or `stale` → `Say("The final video changed. Wait until it is made again, then post.")`.
 - Any of `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, `YT_PENDING_PLAYLIST_ID`, `YT_BULLETIN_PLAYLIST_ID`
   missing → `Say("YouTube is not connected on this machine yet. Tell the studio team.")`.
@@ -780,6 +817,54 @@ Video: `media/final_916.mp4` for VO only, else `media/final.mp4`. `publish._toke
 5. `publish.approve(videoId, token, RIGVIDEO_PUBLISH_PRIVACY)`: into the Bulletin playlist if not there, privacy set,
    removed from Awaiting approval. Each step is skipped when already done.
 6. `state = posted`, `postedAt`, `error = None`.
+7. `post_social(store.read(pid))`: the ticked ones of Instagram and Facebook, in that order.
+
+If the job fails, `main` marks `posts[<platform argument>]` failed with the message.
+
+### 14.1 `post_social(p)`
+
+For each of `SOCIAL = {"instagram": (instagram.connected, step_instagram), "facebook": (facebook.connected,
+step_facebook)}` in that order: if connected, ticked (`store.post_to`) and not `posted`, run its step. An exception is
+logged and that account's post is marked `failed` with the message (300 chars); the next account still runs.
+`social_text(p, name)`: the account's own `title`/`description` if set, else the YouTube post's; with neither →
+`Say("Post it to YouTube first; … uses the same title and description.")`.
+
+### 14.2 `step_instagram(p)` (v1.1.14)
+
+1. Already `posted` → return. Not connected → `Say("Instagram is not connected on this machine yet. …")`. Final not
+   ready or stale → `Say(...)`.
+2. Video: `media/final_916.mp4` (VO only) or `media/final.mp4`.
+3. `posts.instagram` = `posting` with the title and description; `containerId`, `containerAt` and `by` are kept unless
+   the container is older than `IG_CONTAINER_H` (23 h; Instagram drops unpublished containers after 24 h).
+4. No `containerId`: `instagram.container(video, caption(title, description))`: `POST /<user_id>/media` with
+   `media_type=REELS`, `upload_type=resumable`, `share_to_feed=true`, `is_ai_generated=true`, then the whole file to
+   `rupload.facebook.com/ig-api-upload/<version>/<container id>`. The id and time are saved **before** publishing.
+5. `instagram.publish(cid)`: polls `status_code` every 10 s up to 10 min (`ERROR`/`EXPIRED` → `Refused`), then
+   `media_publish`, then reads the permalink.
+6. `state = posted`, `mediaId`, `url`, `postedAt`. An `instagram.Refused` marks the post `failed` with Instagram's own
+   message (never the token) and ends the job with it.
+
+Keys: `instagram.keys()` reads `~/.config/rigvideo/instagram.json` (env `RIGVIDEO_INSTAGRAM`); `host`
+`graph.facebook.com` means a Page token (never expires); `graph.instagram.com` would mean an Instagram Login token,
+refreshed weekly by `instagram.fresh`. Graph API version `v27.0`. Caption limit 2200 characters.
+
+**Open issue (2026-12-11):** for some videos `rupload` answers `ProcessingFailedError` (not retriable). Proposed, not
+built: fall back to `video_url` (Meta fetches the file from a one-time link) and surface Instagram's real error text.
+
+### 14.3 `step_facebook(p)` (v1.1.15)
+
+1. Already `posted` → return. Not connected (`facebook.connected()`: keys with `"facebook": true` and `page_id`) →
+   `Say(...)`. Final not ready or stale → `Say(...)`.
+2. `reel` = VO only and `final.seconds` within `REEL_S` (3–90 s); our 9:16 is always 1080×1920.
+3. `posts.facebook` = `posting`, keeping `videoId`, `kind`, `sent`, `by`.
+4. No `videoId`: a Reel → `facebook.reel_upload` (`video_reels` `upload_phase=start`, the file to
+   `rupload.facebook.com/video-upload/<version>/<video id>`); else `facebook.page_video` (one multipart POST to
+   `graph-video.facebook.com/<version>/<page_id>/videos` with `title`, `description`, `published=true`, 30 min
+   timeout). The id is saved with `kind` (`reel`/`video`) and `sent` (true for a Page video).
+5. A Reel not yet `sent`: `facebook.reel_publish` (`upload_phase=finish`, `video_state=PUBLISHED`, `description` =
+   title + description, `is_ai_generated=true`), then `sent = true`.
+6. `facebook.wait(vid)`: polls `status` every 10 s up to 15 min until `video_status == ready` and publishing complete;
+   errors → `Refused`. Then `state = posted`, `url`, `postedAt`.
 
 ---
 
