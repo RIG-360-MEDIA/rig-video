@@ -1,0 +1,6 @@
+[Unit]
+Description=RIG-Video: restart vision-llm when it stops answering
+
+[Service]
+Type=oneshot
+ExecStart=/home/trijya-8/vision/vision_watch.sh

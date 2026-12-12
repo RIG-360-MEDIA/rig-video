@@ -1,0 +1,5 @@
+# t8: other teams' GPU services stopped while a RIG-Video footage search runs (gpuhold.sh). vision-llm is ours.
+robin-main-ollama.service
+robin-embed-ollama.service
+collect-ollama.service
+mesh-llm.service

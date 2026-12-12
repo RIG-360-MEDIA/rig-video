@@ -27,6 +27,15 @@ PAUSE = ["collect-ollama.service", "ollama-robin.service", "mesh-llm.service", "
 SEEN = {}                                                           # pid -> times found on the GPU after a SIGTERM
 
 
+OUR_CODE = ("/anchor-studio/", "/vo_check/")                       # our code and models live here
+
+
+def ours(cmd):
+    """A process of ours started outside the API (by hand over ssh, 2026-12-10: the guard stopped our own footage
+    backend and a clip check): ours by what it runs, not only by the unit it runs in."""
+    return any(p in cmd for p in OUR_CODE)
+
+
 def on():
     return os.environ.get("RIGVIDEO_NIGHT_GPU", "1") == "1"
 
@@ -104,7 +113,7 @@ def claim(log=print):
             if active(u):
                 stop_unit(rec, u, log, "the night window is RIG-Video's")
     for pid, unit, cmd in gpu_procs():
-        if unit in OURS or pid == os.getpid():
+        if unit in OURS or pid == os.getpid() or ours(cmd):
             continue
         if unit.endswith(".service") and active(unit):              # a user unit: stop it (it stays stopped; restored at 07:00)
             stop_unit(rec, unit, log, f"it opened the GPU: {cmd[:80]}")

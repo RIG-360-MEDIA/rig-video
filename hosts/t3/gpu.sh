@@ -4,6 +4,12 @@
 cd ~/rigvideo/llm
 case "$1" in
   writer)
+    # already loaded (it said so since it started): ready now. The one-token probe below queues behind a running script
+    # (one slot) and timed out at 900 s on 2026-12-10, failing the write that only wanted its turn.
+    if systemctl --user is-active -q rigvideo-writer && journalctl --user -u rigvideo-writer -q --no-pager \
+         --since "$(systemctl --user show -p ActiveEnterTimestamp --value rigvideo-writer)" | grep -q "model loaded"; then
+      exit 0
+    fi
     systemctl --user is-active -q rigvideo-writer || systemctl --user start rigvideo-writer
     for i in $(seq 200); do                                   # /health says ok while still loading: ask for one token
       curl -s -m 30 -H "Authorization: Bearer $(cat api.key)" -H "Content-Type: application/json" \

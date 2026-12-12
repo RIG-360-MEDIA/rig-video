@@ -116,6 +116,46 @@ def render_turn():
         yield
 
 
+# ---------------------------------------------------------------- the shared boxes' GPUs (t3, t8): ours per job
+
+T8 = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-i", os.environ.get("RIGVIDEO_T8_KEY", str(HOME / ".ssh" / "rigvideo_deploy_t8")),
+      os.environ.get("RIGVIDEO_T8_HOST", "trijya-8@100.95.0.11")]
+HOLD_REFRESH_S = 20 * 60                                            # the box gives a turn back after 90 min unrefreshed
+
+
+@contextlib.contextmanager
+def hold(box):
+    """t3 / t8 are RIG-Video's while one of our jobs works there (user 2026-12-12): the box's gpuhold.sh stops the other
+    teams' GPU services on the first take and starts them again on the last give (hosts/shared/gpuhold.sh); a job that
+    runs long refreshes its turn. t7 is held all night instead (nightgpu.py). RIGVIDEO_BOX_HOLD=1 turns it on (t7's
+    api.env); a box that cannot be reached never fails our job."""
+    if os.environ.get("RIGVIDEO_BOX_HOLD") != "1":
+        yield
+        return
+    import subprocess
+    import threading
+    ssh, cmd = {"t3": (T3, "~/rigvideo/llm/gpuhold.sh {} {}"), "t8": (T8, "gpuhold {} {}")}[box]
+    hid = f"t7-{os.getpid()}-{secrets.token_hex(3)}"
+
+    def call(what):
+        try:
+            subprocess.run(ssh + [cmd.format(what, hid)], capture_output=True, timeout=90)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    stop = threading.Event()
+
+    def refresh():
+        while not stop.wait(HOLD_REFRESH_S):
+            call("take")
+    call("take")
+    threading.Thread(target=refresh, daemon=True).start()
+    try:
+        yield
+    finally:
+        stop.set()
+        call("give")
+
+
 # ---------------------------------------------------------------- trijya-3's GPU: the script model and the voice model take turns
 
 T3 = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4", "-i", os.environ.get("ANCHOR_VOICE_KEY", str(HOME / ".ssh" / "to_trijya3")),
@@ -130,7 +170,7 @@ def gpu(use):
     ~30 min): it holds the turnstile while it waits; a new script passes the turnstile before taking its share."""
     import subprocess
     DATA.mkdir(parents=True, exist_ok=True)
-    with open(DATA / "t3turn.lock", "a+") as turn, open(DATA / "t3gpu.lock", "a+") as f:
+    with open(DATA / "t3turn.lock", "a+") as turn, open(DATA / "t3gpu.lock", "a+") as f, hold("t3"):
         fcntl.flock(turn, fcntl.LOCK_EX)                            # a voice waiting in here holds new scripts back
         if use == "writer":
             fcntl.flock(turn, fcntl.LOCK_UN)
@@ -312,8 +352,10 @@ def post_description(p):
     (`ytSummary`, worker.describe), else the article's opening, then the link to the full story. Both formats.
     "Read the full story: <link>" is the line DNL's CMS maps the video to its story by."""
     s = p.get("ytSummary")
-    if not s:
-        text = " ".join(((p.get("source") or {}).get("text") or "").split())
+    if not s:                                                       # the article's opening, without markdown
+        raw = "\n".join(l for l in ((p.get("source") or {}).get("text") or "").splitlines() if not l.lstrip().startswith("#"))
+        raw = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", re.sub(r"[*_`>]+", "", raw))
+        text = " ".join(raw.split())
         s = " ".join(re.split(r"(?<=[.!?])\s+", text)[:2])[:400] or p.get("headline", "")
     link = (p.get("source") or {}).get("url") or ""
     return s + (f"\n\nRead the full story: {link}" if link else "")

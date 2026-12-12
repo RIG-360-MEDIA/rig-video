@@ -39,6 +39,10 @@ def _get_cycle():
 # model, used only when the local server can't be reached and Groq keys are configured.
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "").strip()
 _local = []
+# A local server that does not answer is skipped for LOCAL_DOWN_S, its calls going straight to Groq (2026-12-12: t8's
+# WSL froze at 03:34 IST and every judge call waited 600 s x 3 tries before Groq: searches crawled, renders waited).
+LOCAL_DOWN_S = float(os.environ.get("LLM_LOCAL_DOWN_S", "600"))
+_down_until = [0.0]
 
 
 class _LocalClient:
@@ -46,7 +50,9 @@ class _LocalClient:
 
     def __init__(self):
         from openai import OpenAI
-        self._c = OpenAI(base_url=LLM_BASE_URL, api_key=os.environ.get("LLM_API_KEY", "local"), timeout=600)
+        import httpx
+        self._c = OpenAI(base_url=LLM_BASE_URL, api_key=os.environ.get("LLM_API_KEY", "local"), max_retries=0,
+                         timeout=httpx.Timeout(600, connect=10))  # a long answer may take minutes; a dead server, 10 s
         self.chat = self
 
     @property
@@ -96,14 +102,15 @@ def call_rotating(fn: Callable[[Groq], T]) -> T:
     so one exhausted key (a multi-minute wait) says nothing about the others.
     Only once every key has been tried does it fall back to waiting it out.
     With a local LLM set, that is used; Groq only if the local server can't be reached."""
-    if LLM_BASE_URL:
+    if LLM_BASE_URL and (time.monotonic() >= _down_until[0] or not settings.groq_api_keys):
         import openai
         try:
             return fn(next_client())
         except (openai.APIConnectionError, openai.APITimeoutError) as e:
             if not settings.groq_api_keys:
                 raise
-            logger.warning("Local LLM unreachable (%s); this call goes to Groq", e)
+            _down_until[0] = time.monotonic() + LOCAL_DOWN_S
+            logger.warning("Local LLM unreachable (%s); Groq for the next %.0f min", e, LOCAL_DOWN_S / 60)
     attempts = len(settings.groq_api_keys)
     for _ in range(attempts - 1):
         try:

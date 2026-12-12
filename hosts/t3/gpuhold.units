@@ -1,0 +1,2 @@
+# t3: other teams' GPU services stopped while a RIG-Video script or voice job runs (gpuhold.sh)
+collect-bc-process.service
