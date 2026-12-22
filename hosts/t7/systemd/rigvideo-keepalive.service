@@ -1,0 +1,7 @@
+[Unit]
+Description=RIG-Video: start the site and its public link if they are down
+ConditionPathExists=!%h/.config/rigvideo/keepalive.off
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/anchor-studio/rigvideo/server/keepalive.sh
