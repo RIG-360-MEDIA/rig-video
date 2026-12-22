@@ -68,6 +68,7 @@ if [ -n "$FOOT" ]; then   # running on old code: stop it; the worker starts it o
   pkill -f "[u]vicorn app.main:app --host 127.0.0.1 --port 8787" || true    # would die with the Actions job, 2026-11-25)
 fi
 systemctl --user restart rigvideo-api                                       # KillMode=process: running jobs keep going
+systemctl --user enable --now rigvideo-keepalive.timer                      # starts the site again if anyone stops it
 
 say "health"
 for _ in $(seq 30); do

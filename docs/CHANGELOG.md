@@ -6,6 +6,7 @@ machines through `.github/workflows/release.yml` (HANDOFF section 13); to go bac
 
 | Release | Published (IST) | Title | Pull requests |
 |---|---|---|---|
+| v1.1.26 | 2026-12-22 | the site stays up | #38 |
 | v1.1.25 | 2026-12-12 15:23 | t3/t8 ours per job; night fixes | #36 |
 | v1.1.24 | 2026-12-12 01:50 | night run fixes | #35 |
 | v1.1.23 | 2026-12-11 20:00 | tick where it goes | #34 |

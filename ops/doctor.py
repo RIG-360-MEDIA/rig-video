@@ -37,6 +37,10 @@ for u in ("rigvideo-api", "warp-proxy", "vo-vision", "actions-runner"):
     ac = sh("systemctl", "--user", "is-active", u).stdout.strip()
     check(f"t7 {u}", en == "enabled" and ac == "active", f"{en}/{ac}")
 
+ac = sh("systemctl", "--user", "is-active", "rigvideo-keepalive.timer").stdout.strip()
+off = (HOME / ".config/rigvideo/keepalive.off").exists()
+check("t7 keep-alive", ac == "active" and not off, "switched off: ~/.config/rigvideo/keepalive.off" if off else ac)
+
 st, body = http("http://100.72.225.89:8770/api/health")
 h = json.loads(body) if st == 200 else {}
 check("API answers", st == 200, h.get("version", body[:120]))

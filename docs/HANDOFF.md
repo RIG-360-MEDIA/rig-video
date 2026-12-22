@@ -147,6 +147,7 @@ admin (sudo) rights.** Who owns which GPU when is in "GPU ownership" below.
 |---|---|---|---|---|
 | t7 | `rigvideo-api.service` | 8770 | yes | The API (FastAPI/uvicorn) that also serves the built website, plus the **job loop** (section 4). |
 | t7 | `rigvideo-tunnel.service` | — | yes | Cloudflare Tunnel connector: the public link https://rigtvnews.rig360media.com (section 7). Another team's own tunnel on t7 is separate; leave it alone. |
+| t7 | `rigvideo-keepalive.timer` | — | yes | Every minute (`server/keepalive.sh`): starts the site or the tunnel if either is stopped, restarts the site after 5 checks without an answer, and starts `vo-vision` between 00:00 and 01:00 IST if it is off. See section 12. |
 | t7 | `vo-vision.service` | 11620 | yes | llama.cpp serving **Qwen3-VL 8B Q8**, the clip checker's eyes (context 49152 since v1.1.14; 32768 overflowed on 2026-12-10). Sleeps after 10 idle minutes and wakes on the next call. |
 | t7 | `warp-proxy.service` | 127.0.0.1:18091 | yes | SOCKS5 proxy out through **Cloudflare WARP**. The backup for YouTube downloads: used only when YouTube refuses the office IP. |
 | t7 | `actions-runner.service` | — | yes | GitHub Actions self-hosted runner: CI and releases (section 13). |
@@ -720,10 +721,15 @@ The machines restart on their own; t7, for example, restarts daily at about 07:0
 `deploy.sh` enables every boot unit on each release. If someone disables one by hand, the next `doctor` run fails and
 says which.
 
-**Other teams can stop our API from starting.** On 2026-12-11 another team's drop-in `zz-sarthak-hold.conf` (an
-`ExecCondition` on `~/sarthak/GPU_HOLD`) was added to `rigvideo-api.service`; after a reboot the API did not start.
-When the site is down after a restart, run `systemctl --user cat rigvideo-api` and look for drop-ins (`*.conf` under
-`rigvideo-api.service.d/`) that are not ours. Ask that team before removing one.
+**The site is kept up by itself (v1.1.26, owner 2026-12-22).** Other GPU jobs on t7 stopped `rigvideo-api`, blocked it
+with a systemd drop-in (`zz-*-hold.conf`, an `ExecCondition` on a `GPU_HOLD` file) and did not start it again: 2026-12-11,
+12-16 to 12-20 (five nights lost) and 12-22. Now:
+- `rigvideo-api.service.d/zzz-rigvideo-always.conf` is read after their drop-ins and empties the condition for the site
+  only. Their files and their holds on every other service, `vo-vision` included, are untouched.
+- `rigvideo-keepalive.timer` starts the site and the tunnel within about a minute if they are stopped.
+- **To stop the site on purpose:** `touch ~/.config/rigvideo/keepalive.off`, then stop it. Remove the file afterwards.
+- A job still using t7's GPU at the window start (01:00) is stopped by the night guard, hold or not, because the site is up.
+- Not covered: t7 or its WSL being off, Tailscale or Cloudflare being down, or someone disabling the timer.
 
 ---
 
@@ -830,7 +836,7 @@ while signed in.
 | Downloads crawl or fail with "Sign in to confirm you're not a bot"; yt-dlp warns "n challenge solving failed"; the clip check finds 0 shots and stories are given an anchor | YouTube changed its player and our yt-dlp can no longer solve its challenge (2026-11-25, player `b485e332`). Update it in the footage environment: `~/.local/bin/uv pip install --python ~/anchor-studio/repos/social_verifier/.venv/bin/python -U "yt-dlp[default]" yt-dlp-ejs`, check with `ytdlp_node.sh -v --simulate <video URL>` (no `[jsc]` error), then save the versions in `hosts/t7/requirements/footage.txt`. Re-run the clip check on stories it hit. |
 | No picks today | `rigvideo-data/selection/log.txt`. The DB is reached over Tailscale; `db.env` holds the read-only URL. |
 | "The script writer is busy" | t3 is shared with other teams. Daily stories wait and retry by themselves; an editor tries again later. If it happens all night, check that `RIGVIDEO_BOX_HOLD=1` and the writer limits (section 11) are in `api.env`, and `gpuhold.sh status` on t3. |
-| Site down after a restart; `rigvideo-api` not running | Look for another team's drop-in: `systemctl --user cat rigvideo-api` (section 12, the 2026-12-11 `zz-sarthak-hold.conf`). |
+| Site down after a restart; `rigvideo-api` not running | It should come back within about a minute (section 12). If not: `systemctl --user status rigvideo-keepalive.timer`, `ls ~/.config/rigvideo/keepalive.off`, `journalctl --user -u rigvideo-keepalive -n 20`. |
 | Site slow from the office | Use http://100.72.225.89:8770. From the office's Airtel line Cloudflare sends `rig360media.com` through Paris. |
 | Searches crawl at night, renders wait, few videos | t8 may be frozen (2026-12-12: t8's WSL froze 03:34–10:29 IST, 3 videos). Since v1.1.25 the footage backend moves to Groq after one 10 s connect failure, for 10 min at a time, and t8's `rigvideo-vision-watch.timer` restarts a hung `vision-llm`. A frozen WSL itself needs its owner (or a Windows-side restart). |
 | Instagram post failed: `ProcessingFailedError` | Open issue (2026-12-11): Instagram's resumable upload (`rupload`) sometimes refuses a video with this non-retriable error. Press **Post to Instagram again** later. Proposed fix, **not built**: fall back to `video_url` (Meta fetches the file from a one-time link) and show Instagram's real error text. |
