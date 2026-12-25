@@ -505,6 +505,7 @@ Every read-modify-write of a project holds a file lock, so the API and the worke
 | `night_gpu/paused.json` | What `nightgpu` stopped on t7 tonight (restored at 07:00) |
 | `night_done` | Written when every format reached `RIGVIDEO_FORMAT_CAP`; holds tonight's window start. While it matches tonight, the window counts as closed. |
 | `render_hold_until` | Optional one-night render hold (section 14) |
+| `demo.json` | The demo switch: `start` and `until` (section 14) |
 | `removed_picks/<ws>.json`, `selection/repick` | Picks removed by editors (for everyone); "make the picks again" marker |
 | `footage_backend.log`, `youtube_blocked` | Footage backend start log; last YouTube refusal |
 
@@ -826,6 +827,19 @@ rm ~/anchor-studio/rigvideo-data/render_hold_until                              
 ```
 
 While it is on, stories an editor sends to render wait in the queue ("Renders are on hold tonight"). No restart needed.
+
+**Demo by day (record the site working):** stories made by hand while it is on run at once, script to final video, and
+go first in the render queue, whatever the hour, `night_done` or a render hold. Older stories and the daily run keep
+waiting. It ends by itself (a demo story still at work then goes back to waiting for the night).
+
+```bash
+cd ~/anchor-studio/rigvideo/server && STUDIO_DATA=~/anchor-studio/rigvideo-data python3 store.py demo 240   # on for 240 min; again = longer
+cd ~/anchor-studio/rigvideo/server && STUDIO_DATA=~/anchor-studio/rigvideo-data python3 store.py demo off
+```
+
+It frees no GPU on t7 (nightgpu claims t7 only in the night window): stop the other users of t7's card by hand first, with
+their owner's word. t3 and t8 are held per job as usual. A finished video still uploads to YouTube unlisted by itself, and
+an anchor-only one goes public after 60 minutes.
 
 **Start the daily run for chosen picks by hand:** Desk → Today's picks, or `POST /api/daily/start {"pickIds": [...]}`
 while signed in.

@@ -2025,7 +2025,7 @@ def wait_for_night(kind):
     A restart meanwhile: the API's resume() starts it again and it waits again.
     ponytail: one sleeping process per waiting job; a real job queue if that ever gets heavy."""
     told = False
-    gate = store.picks_open if kind == "selection" else store.in_window
+    gate = store.picks_open if kind == "selection" else lambda: store.in_window() or bool(PID) and store.in_demo(store.read(PID))
     while not gate():
         if PID and not told:
             store.job(PID, kind, note=f"Waiting for the night run ({store.window()} IST)")

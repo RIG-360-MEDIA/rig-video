@@ -10,7 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import {
   useStore, sections, fillOf, frameCode, mediaOf, place, unplace, updatePlaced, reorderPlaced, addKeyword, removeKeyword, researchKeyword, addUpload, removeUpload, removeMap,
-  addMap, queueRender, anchorOf, toast, storyPool,
+  addMap, queueRender, anchorOf, toast, storyPool, queuedText,
 } from "@/data/store";
 import type { FoundVideo, Project, Section } from "@/data/types";
 import { useProject, FormatSwitch } from "@/components/story";
@@ -55,7 +55,7 @@ function AnchorVisuals({ p }: { p: Project }) {
               </Tip>
             ) : (
               <Button kind="primary" size="lg" className="w-full" disabled={locked} onClick={() => { queueRender(p.id); nav("/desk"); }}>
-                {locked ? (p.stage === "done" ? "Rendered" : "Queued for tonight\u2019s render") : "Continue"} <ArrowRight size={16} weight="bold" />
+                {locked ? (p.stage === "done" ? "Rendered" : queuedText()) : "Continue"} <ArrowRight size={16} weight="bold" />
               </Button>
             )}
           </div>

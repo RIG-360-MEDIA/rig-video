@@ -288,7 +288,7 @@ def stuck(p, job, j, why):
 
 def queue(every=None):
     ps = [p for p in (every if every is not None else store.all_projects()) if (p.get("render") or {}).get("state") in ("queued", "rendering", "assembling")]
-    return sorted(ps, key=lambda p: (p["render"]["state"] == "queued", p.get("_queuedAt", "")))
+    return sorted(ps, key=lambda p: (p["render"]["state"] == "queued", not store.in_demo(p), p.get("_queuedAt", "")))
 
 
 AUTO_RESUME = int(os.environ.get("RIGVIDEO_AUTO_RESUME", "2"))      # restarts of one job before it is left failed
@@ -325,6 +325,8 @@ def stop_by_day():
     search starts it.
     ponytail: a keyword job (no os_pid recorded) is not stopped; it fails when the backend goes and is searched again."""
     for p in store.all_projects():
+        if store.in_demo(p):
+            continue
         for job, j in (p.get("_jobs") or {}).items():
             if j.get("state") != "running" or not alive(j.get("os_pid")) or not (job == "render" or job in NIGHT_JOBS and j.get("night")):
                 continue
@@ -345,6 +347,8 @@ def stop_by_day():
                                                  q.get("final") and q["final"].update(progress=0, note=f"Waiting for the night run ({store.window()} IST)")))
             else:
                 spawn(p["id"], job, *j.get("args", []))
+    if store.demo():                                                # the demo's search uses the footage backend
+        return
     for c in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
         try:
             if FOOTAGE_BACKEND in c.read_bytes():
@@ -436,12 +440,13 @@ def start_render():
             store.update(x["id"], lambda y: y["render"].update(state="queued"))
         elif x["render"]["state"] in ("rendering", "assembling"):
             return
-    if not store.in_render_window():
+    night = store.in_render_window()
+    if not night and not store.demo():
         return
     late = store.now().time() >= LAST_ANCHOR
     made = store.made_tonight()                                     # a format at its target renders no more tonight
-    nxt = next((x for x in queue() if x["render"]["state"] == "queued" and not (late and x.get("format") != "vo_only")
-                and not store.capped(x.get("format"), made)), None)
+    nxt = next((x for x in queue() if x["render"]["state"] == "queued" and (store.in_demo(x) or night
+                and not (late and x.get("format") != "vo_only") and not store.capped(x.get("format"), made))), None)
     if nxt:
         store.update(nxt["id"], lambda x: x["render"].update(state="rendering"))
         spawn(nxt["id"], "render")
@@ -554,7 +559,9 @@ def view(p, order=None):
     if out.get("render") and out["render"]["state"] in ("queued", "rendering", "assembling"):
         order = order if order is not None else [q["id"] for q in queue()]
         out["render"] = {**out["render"], "queuePosition": order.index(p["id"]) if p["id"] in order else 0}
-        if out["render"]["state"] == "queued" and store.render_hold():
+        if store.in_demo(p):
+            pass
+        elif out["render"]["state"] == "queued" and store.render_hold():
             out["render"]["waitNote"] = "Renders are on hold tonight; they start when the hold is lifted"
         elif out["render"]["state"] == "queued" and not store.in_render_window():
             out["render"]["waitNote"] = f"Starts at {store.window().split('-')[0]} IST"
@@ -600,7 +607,7 @@ def desk(u=Depends(user)):
     return {"user": {k: u[k] for k in ("id", "name", "email", "role", "workspaceId")}, "workspace": ws,
             "picks": picks, "hiddenPicks": shown_removed(u["workspaceId"]), "defaults": pr["defaults"],
             "formats": list(FORMATS), "anchors": anchors(), "projects": [slim(view(p, order)) if p.get("stage") == "done" else view(p, order) for p in ps], "jobs": {p["id"]: j for p in ps if (j := job_view(p))},
-            "nightWindow": store.window(), "accounts": list(platforms()), "queue": [view(p, order)["render"] for p in q if p.get("_workspace") == u["workspaceId"]], "library": lib}
+            "nightWindow": store.window(), "demo": bool(store.demo()), "accounts": list(platforms()), "queue": [view(p, order)["render"] for p in q if p.get("_workspace") == u["workspaceId"]], "library": lib}
 
 
 @app.put("/api/prefs")
@@ -1082,7 +1089,7 @@ def rewrite(pid: str, body: dict = Body(...), u=Depends(user)):
     """AI rewrite: proposals per section; the site keeps or rejects each. Runs here (short), on the script model, so
     only in the night window (its GPU is other teams' by day)."""
     p = mine(pid, u)
-    if not store.in_window():
+    if not store.in_window() and not store.in_demo(p):
         raise HTTPException(409, f"AI rewrite runs only at night ({store.window()} IST): by day the script model's GPU is in use by other teams. Edit the text by hand, or try tonight.")
     sys.path.insert(0, str(APPDIR / "pipeline"))
     from orchestrator import common, llm
@@ -1314,7 +1321,7 @@ def remake_final(pid: str, u=Depends(user)):
         raise HTTPException(409, "The final video is made once every voice is ready and the edit is checked.")
     if busy(p, "final"):
         raise HTTPException(409, "The final video is being made right now.")
-    if not store.in_render_window():
+    if not store.in_render_window() and not store.in_demo(p):
         raise HTTPException(409, f"Final videos are made during the night render window ({store.window()} IST), not while renders are on hold.")
     store.update(pid, lambda q: q.setdefault("final", {}).update(state="building", progress=0, note="Starting"))
     spawn(pid, "final", "again")

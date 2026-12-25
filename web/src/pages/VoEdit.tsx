@@ -12,7 +12,7 @@ import {
   Image as ImageIcon, Lock, Microphone, Plus, SpeakerHigh, Trash, Warning, WarningCircle,
 } from "@phosphor-icons/react";
 import {
-  useStore, sections, sectionSeconds, beatOf, cutsSecs, shortBy, usedAs, removeCut, moveCuts, swapCut, addCut, checkAgain, queueRender, setCutSound,
+  useStore, sections, sectionSeconds, beatOf, cutsSecs, shortBy, usedAs, removeCut, moveCuts, swapCut, addCut, checkAgain, queueRender, setCutSound, queuedText,
 } from "@/data/store";
 import { FormatSwitch } from "@/components/story";
 import type { BeatEdit, EditCandidate, EditCut, EditSource, Project, Section } from "@/data/types";
@@ -468,7 +468,7 @@ function ContinueGate({ p, short, names, locked, onFix, onGo }: { p: Project; sh
         )}
       </AnimatePresence>
       <Button kind="primary" size="lg" className="w-full" disabled={locked} onClick={onGo}>
-        {locked ? (p.stage === "done" ? "Rendered" : "Queued for tonight\u2019s render") : short.length ? "Continue anyway" : "Continue"} <ArrowRight size={16} weight="bold" />
+        {locked ? (p.stage === "done" ? "Rendered" : queuedText()) : short.length ? "Continue anyway" : "Continue"} <ArrowRight size={16} weight="bold" />
       </Button>
     </div>
   );
