@@ -314,6 +314,35 @@ def in_render_window(t=None):
     return not render_hold(t) and in_window(t)
 
 
+def demo():
+    """The demo switch (user 2026-12-25): DATA/demo.json {"start", "until"}, or None when off or over. It ends by itself.
+    `python3 store.py demo <minutes>` / `demo off` (docs/HANDOFF.md, Runbook). It does not touch the GPUs' other users."""
+    try:
+        d = json.loads((DATA / "demo.json").read_text())
+        d = {k: dt.datetime.fromisoformat(d[k]) for k in ("start", "until")}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return d if d["start"] <= now() < d["until"] else None
+
+
+def in_demo(p):
+    """This story runs now, whatever the hour and the render hold: made by hand while the demo is on. Stories from
+    before it and the daily run's keep waiting for the night."""
+    d = demo()
+    return bool(d) and not p.get("_daily") and dt.datetime.fromisoformat(p["createdAt"]) >= d["start"]
+
+
+def demo_on(minutes):
+    """On from now, or, while on, longer (its stories stay in it)."""
+    start = (demo() or {}).get("start") or now().replace(microsecond=0)
+    DATA.mkdir(parents=True, exist_ok=True)
+    _write(DATA / "demo.json", {"start": start.isoformat(), "until": (now() + dt.timedelta(minutes=minutes)).isoformat()})
+
+
+def demo_off():
+    (DATA / "demo.json").unlink(missing_ok=True)
+
+
 def queue_render(q, outro=True):
     """Into the night render queue (mutates): an editor's Continue / Render, or a daily-run story by itself."""
     q["stage"], q["_queuedAt"] = "render", stamp()
@@ -476,6 +505,9 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["adduser"]:
         adduser(*sys.argv[2:6], sys.stdin.readline().rstrip("\n"))
         print("ok")
+    elif sys.argv[1:2] == ["demo"] and len(sys.argv) == 3:
+        demo_off() if sys.argv[2] == "off" else demo_on(int(sys.argv[2]))
+        print(f"demo on until {demo()['until']:%d %b %H:%M} IST" if demo() else "demo off")
     else:                                                           # self-check of sessions and passwords
         DATA = pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / f"store-check-{secrets.token_hex(3)}"
         PROJECTS = DATA / "projects"

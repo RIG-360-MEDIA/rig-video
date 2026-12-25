@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import WaveSurfer from "wavesurfer.js";
 import { Play, Pause, ArrowCounterClockwise, Microphone, VideoCamera, Lock, ArrowRight, CheckCircle, Waveform, Queue, Robot, FilmSlate, Warning, YoutubeLogo, InstagramLogo, FacebookLogo, ArrowSquareOut, PaperPlaneTilt } from "@phosphor-icons/react";
-import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo, savePostText, nightWindow, ticked, targetsOf, setTick, postTicked } from "@/data/store";
+import { useStore, sections, sectionSeconds, fillOf, anchorOf, pickTake, revoice, sendToRender, toast, beatOf, remakeFinal, postDefaults, postVideo, savePostText, nightWindow, ticked, targetsOf, setTick, postTicked, queuedText } from "@/data/store";
 import type { Project, Section } from "@/data/types";
 import { useProject } from "@/components/story";
 import { RoughCutPlayer, buildCut, buildVoCut, PhonePlayer, type CutSeg, type VoSeg } from "@/components/player";
@@ -311,7 +311,7 @@ function RenderCard({ p, ready, locked, voicing, short, estMin, ahead, total, on
       <div className="flex items-baseline justify-between"><h2 className="text-[15px] font-semibold">Render</h2><span className="edge text-[13px]">{mmss(total)}</span></div>
       {locked ? (
         <div className="mt-4 space-y-3 text-[13.5px]">
-          <p className="flex items-center gap-2 text-g9"><Lock size={15} />{p.stage === "done" ? "Rendered. Post it, make it again or discard it on the Render page." : p.render?.waitNote ? `Queued for tonight's render. ${p.render.waitNote}.` : `On the render machine, ${p.render?.percent ?? 0}% done.`}</p>
+          <p className="flex items-center gap-2 text-g9"><Lock size={15} />{p.stage === "done" ? "Rendered. Post it, make it again or discard it on the Render page." : p.render?.waitNote ? `${queuedText()}. ${p.render.waitNote}.` : `On the render machine, ${p.render?.percent ?? 0}% done.`}</p>
           <Button kind="secondary" className="w-full" onClick={() => nav(p.stage === "done" ? `/story/${p.id}/render` : "/desk")}>{p.stage === "done" ? "Open the Render page" : "Back to the desk"}</Button>
         </div>
       ) : (
@@ -372,6 +372,7 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
   const yt = p.posts?.youtube;
   const igOn = useStore((s) => s.accounts.includes("instagram"));
   const fbOn = useStore((s) => s.accounts.includes("facebook"));
+  const demo = useStore((s) => s.demo);
   const vo = p.format === "vo_only";
   const current = f?.state === "ready" && !f.stale;
   const queued = p.stage === "render" && p.render?.state === "queued";
@@ -403,9 +404,9 @@ export function PostCard({ p, voicing, short, total }: { p: Project; voicing: nu
             <div className="min-w-0 flex-1">{f.note || "The final video could not be made."}
               <Button kind="secondary" size="sm" className="mt-2" icon={<ArrowCounterClockwise size={13} />} onClick={() => remakeFinal(p.id)}>Make it again</Button></div></div>
         ) : queued ? (
-          <p className="text-g9">Queued for tonight's render.{p.render?.waitNote ? ` ${p.render.waitNote}.` : " Starting soon."}</p>
+          <p className="text-g9">{queuedText()}.{p.render?.waitNote ? ` ${p.render.waitNote}.` : " Starting soon."}</p>
         ) : (
-          <p className="text-g8">The final video is made in the night render ({nightWindow()} IST) after you press Continue on the footage page.</p>
+          <p className="text-g8">The final video is made {demo ? "as soon as" : `in the night render (${nightWindow()} IST) after`} you press Continue on the footage page.</p>
         )}
         {current && !!f.low && (
           <div className="mt-3 flex gap-2 rounded-sm border border-warn/40 bg-warn/10 p-2.5 text-[12.5px]"><Warning size={15} className="mt-px shrink-0 text-warn" />
